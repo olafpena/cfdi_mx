@@ -1,0 +1,267 @@
+{
+ "actions": [],
+ "creation": "2026-12-10 12:00:00.000000",
+ "modified": "2026-12-10 12:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "doctype": "DocType",
+ "name": "Emisor CFDI",
+ "module": "CFDI",
+ "engine": "InnoDB",
+ "links": [],
+ "states": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "field_order": [
+  "company",
+  "activo",
+  "rfc",
+  "columna_emisor",
+  "nombre_fiscal",
+  "regimen_fiscal",
+  "lugar_expedicion",
+  "seccion_facturas",
+  "serie",
+  "serie_pagos",
+  "columna_facturas",
+  "timbrar_al_enviar",
+  "seccion_impuestos",
+  "cuenta_iva_trasladado",
+  "columna_impuestos",
+  "cuenta_iva_retenido",
+  "cuenta_isr_retenido",
+  "seccion_certificado",
+  "certificado",
+  "llave",
+  "contrasena_llave",
+  "columna_certificado",
+  "no_certificado",
+  "vigencia_desde",
+  "vigencia_hasta",
+  "seccion_pac",
+  "pac",
+  "ambiente",
+  "columna_pac",
+  "pac_usuario",
+  "pac_contrasena"
+ ],
+ "fields": [
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Compañía",
+   "options": "Company",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1,
+   "description": "Una configuración por compañía. El RFC es el Tax ID de la compañía."
+  },
+  {
+   "fieldname": "activo",
+   "fieldtype": "Check",
+   "label": "Activo",
+   "default": "0",
+   "in_list_view": 1,
+   "description": "Sin marcar, la app no valida ni timbra las facturas de esta compañía."
+  },
+  {
+   "fieldname": "rfc",
+   "fieldtype": "Data",
+   "label": "RFC",
+   "read_only": 1,
+   "fetch_from": "company.tax_id",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "columna_emisor",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "nombre_fiscal",
+   "fieldtype": "Data",
+   "label": "Nombre fiscal",
+   "reqd": 1,
+   "description": "Como en la constancia de situación fiscal, sin el régimen societario."
+  },
+  {
+   "fieldname": "regimen_fiscal",
+   "fieldtype": "Link",
+   "label": "Régimen fiscal",
+   "options": "Regimen Fiscal SAT",
+   "reqd": 1
+  },
+  {
+   "fieldname": "lugar_expedicion",
+   "fieldtype": "Data",
+   "label": "Lugar de expedición (CP)",
+   "length": 5,
+   "reqd": 1
+  },
+  {
+   "fieldname": "seccion_facturas",
+   "fieldtype": "Section Break",
+   "label": "Facturas"
+  },
+  {
+   "fieldname": "serie",
+   "fieldtype": "Data",
+   "label": "Serie",
+   "length": 25,
+   "description": "Serie del CFDI de ingreso. El folio es el nombre de la factura en ERPNext."
+  },
+  {
+   "fieldname": "serie_pagos",
+   "fieldtype": "Data",
+   "label": "Serie de complementos de pago",
+   "length": 25
+  },
+  {
+   "fieldname": "columna_facturas",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "timbrar_al_enviar",
+   "fieldtype": "Check",
+   "label": "Timbrar al enviar la factura",
+   "default": "0",
+   "description": "Sin marcar, se timbra con el botón Timbrar de la factura."
+  },
+  {
+   "fieldname": "seccion_impuestos",
+   "fieldtype": "Section Break",
+   "label": "Impuestos",
+   "description": "Cuentas de los renglones de impuestos de la factura que son cada impuesto del CFDI. Los renglones con otras cuentas no van al XML."
+  },
+  {
+   "fieldname": "cuenta_iva_trasladado",
+   "fieldtype": "Link",
+   "label": "IVA trasladado",
+   "options": "Account"
+  },
+  {
+   "fieldname": "columna_impuestos",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "cuenta_iva_retenido",
+   "fieldtype": "Link",
+   "label": "IVA retenido",
+   "options": "Account"
+  },
+  {
+   "fieldname": "cuenta_isr_retenido",
+   "fieldtype": "Link",
+   "label": "ISR retenido",
+   "options": "Account"
+  },
+  {
+   "fieldname": "seccion_certificado",
+   "fieldtype": "Section Break",
+   "label": "Certificado de sello digital (CSD)",
+   "description": "El CSD, no la e.firma. Los archivos se guardan privados."
+  },
+  {
+   "fieldname": "certificado",
+   "fieldtype": "Attach",
+   "label": "Certificado (.cer)"
+  },
+  {
+   "fieldname": "llave",
+   "fieldtype": "Attach",
+   "label": "Llave privada (.key)"
+  },
+  {
+   "fieldname": "contrasena_llave",
+   "fieldtype": "Password",
+   "label": "Contraseña de la llave"
+  },
+  {
+   "fieldname": "columna_certificado",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "no_certificado",
+   "fieldtype": "Data",
+   "label": "Número de certificado",
+   "read_only": 1
+  },
+  {
+   "fieldname": "vigencia_desde",
+   "fieldtype": "Datetime",
+   "label": "Vigente desde",
+   "read_only": 1
+  },
+  {
+   "fieldname": "vigencia_hasta",
+   "fieldtype": "Datetime",
+   "label": "Vigente hasta",
+   "read_only": 1
+  },
+  {
+   "fieldname": "seccion_pac",
+   "fieldtype": "Section Break",
+   "label": "Proveedor de certificación (PAC)"
+  },
+  {
+   "fieldname": "pac",
+   "fieldtype": "Select",
+   "label": "PAC",
+   "options": "Simulado",
+   "default": "Simulado",
+   "reqd": 1,
+   "description": "Simulado: devuelve un UUID falso, sin validez fiscal. Solo para desarrollo."
+  },
+  {
+   "fieldname": "ambiente",
+   "fieldtype": "Select",
+   "label": "Ambiente",
+   "options": "Pruebas\nProducción",
+   "default": "Pruebas",
+   "reqd": 1
+  },
+  {
+   "fieldname": "columna_pac",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "pac_usuario",
+   "fieldtype": "Data",
+   "label": "Usuario del PAC"
+  },
+  {
+   "fieldname": "pac_contrasena",
+   "fieldtype": "Password",
+   "label": "Contraseña o token del PAC"
+  }
+ ],
+ "autoname": "field:company",
+ "naming_rule": "By fieldname",
+ "track_changes": 1,
+ "description": "Datos del emisor, CSD y PAC de una compañía.",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "print": 1,
+   "export": 1,
+   "report": 1,
+   "share": 1,
+   "email": 1
+  },
+  {
+   "role": "Accounts Manager",
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 0,
+   "print": 1,
+   "export": 1,
+   "report": 1,
+   "share": 1,
+   "email": 1
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+[project]
+name = "cfdi_mx"
+authors = [{ name = "Ariel Peña", email = "olafpena@gmail.com" }]
+description = "Facturación electrónica CFDI 4.0 (México) para ERPNext"
+requires-python = ">=3.10"
+readme = "README.md"
+dynamic = ["version"]
+dependencies = [
+    # Ya vienen con Frappe; se fijan aquí porque el XML y el sello dependen de ellas
+    "lxml>=5",
+    "cryptography>=42",
+]
+
+[tool.bench.frappe-dependencies]
+frappe = ">=16.0.0,<17.0.0"
+erpnext = ">=16.0.0,<17.0.0"
+
+[build-system]
+requires = ["flit_core >=3.4,<4"]
+build-backend = "flit_core.buildapi"

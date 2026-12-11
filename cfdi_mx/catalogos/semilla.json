@@ -1,0 +1,402 @@
+{
+ "Regimen Fiscal SAT": [
+  {
+   "clave": "601",
+   "descripcion": "General de Ley Personas Morales",
+   "persona_fisica": 0,
+   "persona_moral": 1
+  },
+  {
+   "clave": "603",
+   "descripcion": "Personas Morales con Fines no Lucrativos",
+   "persona_fisica": 0,
+   "persona_moral": 1
+  },
+  {
+   "clave": "605",
+   "descripcion": "Sueldos y Salarios e Ingresos Asimilados a Salarios",
+   "persona_fisica": 1,
+   "persona_moral": 0
+  },
+  {
+   "clave": "606",
+   "descripcion": "Arrendamiento",
+   "persona_fisica": 1,
+   "persona_moral": 0
+  },
+  {
+   "clave": "607",
+   "descripcion": "Régimen de Enajenación o Adquisición de Bienes",
+   "persona_fisica": 1,
+   "persona_moral": 0
+  },
+  {
+   "clave": "608",
+   "descripcion": "Demás ingresos",
+   "persona_fisica": 1,
+   "persona_moral": 0
+  },
+  {
+   "clave": "610",
+   "descripcion": "Residentes en el Extranjero sin Establecimiento Permanente en México",
+   "persona_fisica": 1,
+   "persona_moral": 1
+  },
+  {
+   "clave": "611",
+   "descripcion": "Ingresos por Dividendos (socios y accionistas)",
+   "persona_fisica": 1,
+   "persona_moral": 0
+  },
+  {
+   "clave": "612",
+   "descripcion": "Personas Físicas con Actividades Empresariales y Profesionales",
+   "persona_fisica": 1,
+   "persona_moral": 0
+  },
+  {
+   "clave": "614",
+   "descripcion": "Ingresos por intereses",
+   "persona_fisica": 1,
+   "persona_moral": 0
+  },
+  {
+   "clave": "615",
+   "descripcion": "Régimen de los ingresos por obtención de premios",
+   "persona_fisica": 1,
+   "persona_moral": 0
+  },
+  {
+   "clave": "616",
+   "descripcion": "Sin obligaciones fiscales",
+   "persona_fisica": 1,
+   "persona_moral": 0
+  },
+  {
+   "clave": "620",
+   "descripcion": "Sociedades Cooperativas de Producción que optan por diferir sus ingresos",
+   "persona_fisica": 0,
+   "persona_moral": 1
+  },
+  {
+   "clave": "621",
+   "descripcion": "Incorporación Fiscal",
+   "persona_fisica": 1,
+   "persona_moral": 0
+  },
+  {
+   "clave": "622",
+   "descripcion": "Actividades Agrícolas, Ganaderas, Silvícolas y Pesqueras",
+   "persona_fisica": 0,
+   "persona_moral": 1
+  },
+  {
+   "clave": "623",
+   "descripcion": "Opcional para Grupos de Sociedades",
+   "persona_fisica": 0,
+   "persona_moral": 1
+  },
+  {
+   "clave": "624",
+   "descripcion": "Coordinados",
+   "persona_fisica": 0,
+   "persona_moral": 1
+  },
+  {
+   "clave": "625",
+   "descripcion": "Régimen de las Actividades Empresariales con ingresos a través de Plataformas Tecnológicas",
+   "persona_fisica": 1,
+   "persona_moral": 0
+  },
+  {
+   "clave": "626",
+   "descripcion": "Régimen Simplificado de Confianza",
+   "persona_fisica": 1,
+   "persona_moral": 1
+  }
+ ],
+ "Uso CFDI SAT": [
+  {
+   "clave": "G01",
+   "descripcion": "Adquisición de mercancías",
+   "persona_fisica": 1,
+   "persona_moral": 1
+  },
+  {
+   "clave": "G02",
+   "descripcion": "Devoluciones, descuentos o bonificaciones",
+   "persona_fisica": 1,
+   "persona_moral": 1
+  },
+  {
+   "clave": "G03",
+   "descripcion": "Gastos en general",
+   "persona_fisica": 1,
+   "persona_moral": 1
+  },
+  {
+   "clave": "I01",
+   "descripcion": "Construcciones",
+   "persona_fisica": 1,
+   "persona_moral": 1
+  },
+  {
+   "clave": "I02",
+   "descripcion": "Mobiliario y equipo de oficina por inversiones",
+   "persona_fisica": 1,
+   "persona_moral": 1
+  },
+  {
+   "clave": "I03",
+   "descripcion": "Equipo de transporte",
+   "persona_fisica": 1,
+   "persona_moral": 1
+  },
+  {
+   "clave": "I04",
+   "descripcion": "Equipo de computo y accesorios",
+   "persona_fisica": 1,
+   "persona_moral": 1
+  },
+  {
+   "clave": "I05",
+   "descripcion": "Dados, troqueles, moldes, matrices y herramental",
+   "persona_fisica": 1,
+   "persona_moral": 1
+  },
+  {
+   "clave": "I06",
+   "descripcion": "Comunicaciones telefónicas",
+   "persona_fisica": 1,
+   "persona_moral": 1
+  },
+  {
+   "clave": "I07",
+   "descripcion": "Comunicaciones satelitales",
+   "persona_fisica": 1,
+   "persona_moral": 1
+  },
+  {
+   "clave": "I08",
+   "descripcion": "Otra maquinaria y equipo",
+   "persona_fisica": 1,
+   "persona_moral": 1
+  },
+  {
+   "clave": "D01",
+   "descripcion": "Honorarios médicos, dentales y gastos hospitalarios",
+   "persona_fisica": 1,
+   "persona_moral": 0
+  },
+  {
+   "clave": "D02",
+   "descripcion": "Gastos médicos por incapacidad o discapacidad",
+   "persona_fisica": 1,
+   "persona_moral": 0
+  },
+  {
+   "clave": "D03",
+   "descripcion": "Gastos funerales",
+   "persona_fisica": 1,
+   "persona_moral": 0
+  },
+  {
+   "clave": "D04",
+   "descripcion": "Donativos",
+   "persona_fisica": 1,
+   "persona_moral": 0
+  },
+  {
+   "clave": "D05",
+   "descripcion": "Intereses reales efectivamente pagados por créditos hipotecarios (casa habitación)",
+   "persona_fisica": 1,
+   "persona_moral": 0
+  },
+  {
+   "clave": "D06",
+   "descripcion": "Aportaciones voluntarias al SAR",
+   "persona_fisica": 1,
+   "persona_moral": 0
+  },
+  {
+   "clave": "D07",
+   "descripcion": "Primas por seguros de gastos médicos",
+   "persona_fisica": 1,
+   "persona_moral": 0
+  },
+  {
+   "clave": "D08",
+   "descripcion": "Gastos de transportación escolar obligatoria",
+   "persona_fisica": 1,
+   "persona_moral": 0
+  },
+  {
+   "clave": "D09",
+   "descripcion": "Depósitos en cuentas para el ahorro, primas que tengan como base planes de pensiones",
+   "persona_fisica": 1,
+   "persona_moral": 0
+  },
+  {
+   "clave": "D10",
+   "descripcion": "Pagos por servicios educativos (colegiaturas)",
+   "persona_fisica": 1,
+   "persona_moral": 0
+  },
+  {
+   "clave": "S01",
+   "descripcion": "Sin efectos fiscales",
+   "persona_fisica": 1,
+   "persona_moral": 1
+  },
+  {
+   "clave": "CP01",
+   "descripcion": "Pagos",
+   "persona_fisica": 1,
+   "persona_moral": 1
+  },
+  {
+   "clave": "CN01",
+   "descripcion": "Nómina",
+   "persona_fisica": 1,
+   "persona_moral": 0
+  }
+ ],
+ "Forma Pago SAT": [
+  {
+   "clave": "01",
+   "descripcion": "Efectivo"
+  },
+  {
+   "clave": "02",
+   "descripcion": "Cheque nominativo"
+  },
+  {
+   "clave": "03",
+   "descripcion": "Transferencia electrónica de fondos"
+  },
+  {
+   "clave": "04",
+   "descripcion": "Tarjeta de crédito"
+  },
+  {
+   "clave": "05",
+   "descripcion": "Monedero electrónico"
+  },
+  {
+   "clave": "06",
+   "descripcion": "Dinero electrónico"
+  },
+  {
+   "clave": "08",
+   "descripcion": "Vales de despensa"
+  },
+  {
+   "clave": "12",
+   "descripcion": "Dación en pago"
+  },
+  {
+   "clave": "13",
+   "descripcion": "Pago por subrogación"
+  },
+  {
+   "clave": "14",
+   "descripcion": "Pago por consignación"
+  },
+  {
+   "clave": "15",
+   "descripcion": "Condonación"
+  },
+  {
+   "clave": "17",
+   "descripcion": "Compensación"
+  },
+  {
+   "clave": "23",
+   "descripcion": "Novación"
+  },
+  {
+   "clave": "24",
+   "descripcion": "Confusión"
+  },
+  {
+   "clave": "25",
+   "descripcion": "Remisión de deuda"
+  },
+  {
+   "clave": "26",
+   "descripcion": "Prescripción o caducidad"
+  },
+  {
+   "clave": "27",
+   "descripcion": "A satisfacción del acreedor"
+  },
+  {
+   "clave": "28",
+   "descripcion": "Tarjeta de débito"
+  },
+  {
+   "clave": "29",
+   "descripcion": "Tarjeta de servicios"
+  },
+  {
+   "clave": "30",
+   "descripcion": "Aplicación de anticipos"
+  },
+  {
+   "clave": "31",
+   "descripcion": "Intermediario pagos"
+  },
+  {
+   "clave": "99",
+   "descripcion": "Por definir"
+  }
+ ],
+ "Clave Unidad SAT": [
+  {
+   "clave": "H87",
+   "descripcion": "Pieza"
+  },
+  {
+   "clave": "E48",
+   "descripcion": "Unidad de servicio"
+  },
+  {
+   "clave": "ACT",
+   "descripcion": "Actividad"
+  },
+  {
+   "clave": "XUN",
+   "descripcion": "Unidad"
+  },
+  {
+   "clave": "KGM",
+   "descripcion": "Kilogramo"
+  },
+  {
+   "clave": "LTR",
+   "descripcion": "Litro"
+  },
+  {
+   "clave": "MTR",
+   "descripcion": "Metro"
+  },
+  {
+   "clave": "HUR",
+   "descripcion": "Hora"
+  },
+  {
+   "clave": "SET",
+   "descripcion": "Conjunto"
+  },
+  {
+   "clave": "KT",
+   "descripcion": "Kit"
+  }
+ ],
+ "Clave Producto SAT": [
+  {
+   "clave": "01010101",
+   "descripcion": "No existe en el catálogo"
+  }
+ ]
+}
