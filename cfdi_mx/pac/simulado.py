@@ -8,6 +8,7 @@ from datetime import datetime
 
 from lxml import etree
 
+from cfdi_mx.comprobante import sello
 from cfdi_mx.pac.base import PAC, Cancelacion, ErrorPAC, Timbre
 
 NS_TFD = "http://www.sat.gob.mx/TimbreFiscalDigital"
@@ -16,7 +17,7 @@ NS_CFDI = "http://www.sat.gob.mx/cfd/4"
 
 class PACSimulado(PAC):
     nombre = "Simulado"
-    requiere_sello = False  # sella solo si el emisor tiene CSD y la XSLT del SAT
+    requiere_sello = False  # sella solo si el emisor tiene CSD
 
     def _revisar_ambiente(self):
         if self.produccion:
@@ -25,6 +26,8 @@ class PACSimulado(PAC):
     def timbrar(self, xml: bytes) -> Timbre:
         self._revisar_ambiente()
         raiz = etree.fromstring(xml)
+        if raiz.get("Sello") and not sello.verificar_comprobante(raiz):
+            raise ErrorPAC("El sello no corresponde al contenido del comprobante.")
         complemento = raiz.find(f"{{{NS_CFDI}}}Complemento")
         if complemento is None:
             complemento = etree.SubElement(raiz, f"{{{NS_CFDI}}}Complemento")

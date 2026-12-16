@@ -33,8 +33,24 @@ En el entorno Docker del repo `starexpress`, la app se monta desde `../cfdi_mx`
 3. **Artículos**: clave producto/servicio SAT y objeto de impuesto (pestaña Tax).
    **Unidades (UOM)**: clave unidad SAT.
 4. Catálogos grandes (c_ClaveProdServ, c_ClaveUnidad completo): ver `cfdi_mx/catalogos/__init__.py`.
-5. Para sellar, la XSLT de la cadena original del SAT en `cfdi_mx/comprobante/xslt/`
-   (ver `cfdi_mx/comprobante/sello.py`). El PAC Simulado funciona sin CSD ni XSLT.
+
+### Sello (CSD)
+
+Con el CSD en el Emisor, facturas y complementos de pago salen sellados. Al guardar se revisa que
+la llave abra y sea la del certificado, que sea un CSD (no la e.firma), que el RFC sea el del emisor
+y que los archivos sean privados; al sellar, que esté vigente. El PAC Simulado funciona sin CSD,
+y con CSD revisa que el sello corresponda al contenido.
+
+Para practicar sin el CSD del SAT, uno autofirmado (sin validez; no se acepta en Producción):
+
+```bash
+bench --site <sitio> execute cfdi_mx.comprobante.csd_prueba.instalar --kwargs "{'company': '<Compañía>'}"
+```
+
+Cuando tengas el del SAT, reemplaza en el Emisor los dos archivos y la contraseña, y guarda.
+
+La cadena original usa las XSLT del SAT, sin modificar, en `cfdi_mx/comprobante/xslt/`. Solo está
+la del complemento de pagos: un CFDI con otro complemento no se sella (ver `comprobante/sello.py`).
 
 ## Uso
 
@@ -70,6 +86,7 @@ Cada cobro (Payment Entry) enviado que paga facturas **PPD** queda *Sin timbrar*
 | `comprobante/datos.py` | Sales Invoice → diccionario; qué le falta para timbrar |
 | `comprobante/pagos20.py` | Diccionario → XML del complemento de pagos 2.0 (sin Frappe) |
 | `comprobante/datos_pago.py` | Payment Entry → diccionario; parcialidad, saldos y qué le falta |
+| `comprobante/csd_prueba.py` | CSD autofirmado para practicar |
 | `pac/` | Interfaz `PAC` (timbrar, cancelar, estado) y el PAC Simulado |
 | `timbrado.py` | Timbrar y cancelar (métodos de los botones) |
 | `eventos.py` | doc_events: valida al enviar, timbra al enviar, bloquea la cancelación |

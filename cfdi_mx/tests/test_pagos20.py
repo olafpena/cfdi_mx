@@ -12,7 +12,8 @@ from decimal import Decimal
 
 from lxml import etree
 
-from cfdi_mx.comprobante import pagos20, xml40
+from cfdi_mx.comprobante import pagos20, sello, xml40
+from cfdi_mx.comprobante.csd_prueba import generar
 from cfdi_mx.pac.simulado import PACSimulado
 from cfdi_mx.tests.test_comprobante import _factura
 
@@ -96,6 +97,15 @@ class PruebaPagos(unittest.TestCase):
         self.assertEqual(len(raiz.findall("cfdi:Complemento", NS)), 1)
         self.assertEqual(len(raiz.find("cfdi:Complemento", NS)), 2)
         self.assertEqual(xml40.timbre_fiscal(timbre.xml)["uuid"], timbre.uuid)
+
+    def test_sello_cubre_el_complemento(self):
+        csd = sello.CSD(*generar("EKU9003173C9", "ESCUELA KEMPER URGATE"))
+        raiz = sello.sellar_comprobante(pagos20.construir(_pago((_timbrada(_sencilla()), 1, 1160, 500))), csd)
+        self.validar(raiz)
+        self.assertIn("|500.00|660.00|02|", sello.cadena_original(raiz))
+        self.assertTrue(sello.verificar_comprobante(raiz))
+        raiz.find(".//p:DoctoRelacionado", NS).set("ImpPagado", "501.00")
+        self.assertFalse(sello.verificar_comprobante(raiz))
 
 
 if __name__ == "__main__":

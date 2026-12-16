@@ -7,30 +7,12 @@ import datetime
 import unittest
 from decimal import Decimal
 
-from cryptography import x509
-from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
-from cryptography.x509.oid import NameOID
+from lxml import etree
 
 from cfdi_mx.comprobante import sello, xml40
+from cfdi_mx.comprobante.csd_prueba import NO_CERTIFICADO, generar
+from cfdi_mx.pac.base import ErrorPAC
 from cfdi_mx.pac.simulado import PACSimulado
-
-NO_CERTIFICADO = "30001000000500003416"
-
-
-def _csd_de_prueba(contrasena="12345678a"):
-    """Certificado autofirmado con el número de certificado en ASCII, como los del SAT."""
-    llave = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    nombre = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "EMISOR DE PRUEBA")])
-    ahora = datetime.datetime.now(datetime.timezone.utc)
-    cert = (x509.CertificateBuilder().subject_name(nombre).issuer_name(nombre).public_key(llave.public_key())
-            .serial_number(int(NO_CERTIFICADO.encode().hex(), 16))
-            .not_valid_before(ahora).not_valid_after(ahora + datetime.timedelta(days=365))
-            .sign(llave, hashes.SHA256()))
-    cer = cert.public_bytes(serialization.Encoding.DER)
-    key = llave.private_bytes(serialization.Encoding.DER, serialization.PrivateFormat.PKCS8,
-                              serialization.BestAvailableEncryption(contrasena.encode()))
-    return cer, key, contrasena
 
 
 def _factura():
@@ -100,25 +82,65 @@ class PruebaXML(unittest.TestCase):
             PACSimulado(Emisor()).timbrar(timbre.xml)
 
 
+class Emisor:
+    ambiente = "Pruebas"
+
+
 class PruebaSello(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cer, cls.key, cls.contrasena = generar("EKU9003173C9", "ESCUELA KEMPER URGATE")
+        cls.csd = sello.CSD(cls.cer, cls.key, cls.contrasena)
+
     def test_numero_y_sello(self):
-        cer, key, contrasena = _csd_de_prueba()
-        csd = sello.CSD(cer, key, contrasena)
-        self.assertEqual(csd.no_certificado, NO_CERTIFICADO)
-        firma = csd.sellar("||4.0|A|1||")
-        self.assertTrue(csd.verificar("||4.0|A|1||", firma))
-        self.assertFalse(csd.verificar("||4.0|A|2||", firma))
+        self.assertEqual(self.csd.no_certificado, NO_CERTIFICADO)
+        firma = self.csd.sellar("||4.0|A|1||")
+        self.assertTrue(self.csd.verificar("||4.0|A|1||", firma))
+        self.assertFalse(self.csd.verificar("||4.0|A|2||", firma))
+
+    def test_titular(self):
+        self.assertEqual(self.csd.rfc, "EKU9003173C9")
+        self.assertTrue(self.csd.es_de_prueba)
+        self.assertFalse(self.csd.es_efirma)
+        self.assertTrue(sello.CSD(generar("EKU9003173C9", "X", sucursal=None)[0]).es_efirma)
 
     def test_contrasena_incorrecta(self):
-        cer, key, _ = _csd_de_prueba()
         with self.assertRaises(sello.ErrorCSD):
-            sello.CSD(cer, key, "otra")
+            sello.CSD(self.cer, self.key, "otra")
 
     def test_llave_de_otro_certificado(self):
-        cer, _, _ = _csd_de_prueba()
-        _, key, contrasena = _csd_de_prueba()
         with self.assertRaises(sello.ErrorCSD):
-            sello.CSD(cer, key, contrasena)
+            sello.CSD(generar("EKU9003173C9", "X")[0], self.key, self.contrasena)
+
+    def test_cadena_original_de_la_factura(self):
+        raiz = xml40.construir(_factura())
+        raiz.set("NoCertificado", NO_CERTIFICADO)
+        cadena = sello.cadena_original(raiz)
+        self.assertTrue(cadena.startswith(f"||4.0|A|ACC-SINV-2026-00001|2026-12-10T12:00:00|03|{NO_CERTIFICADO}|3469.13|MXN|"))
+        self.assertTrue(cadena.endswith("|2969.13|002|Tasa|0.160000|475.06|475.06||"), cadena)
+        self.assertNotIn("\n", cadena)
+
+    def test_sellar_y_verificar_factura(self):
+        raiz = sello.sellar_comprobante(xml40.construir(_factura()), self.csd)
+        timbre = PACSimulado(Emisor()).timbrar(xml40.a_bytes(raiz))
+        self.assertTrue(sello.verificar_comprobante(etree.fromstring(timbre.xml)))
+        raiz.set("Total", "1.00")
+        self.assertFalse(sello.verificar_comprobante(raiz))
+        with self.assertRaises(ErrorPAC):
+            PACSimulado(Emisor()).timbrar(xml40.a_bytes(raiz))
+
+    def test_csd_vencido(self):
+        ayer = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=30)
+        vencido = sello.CSD(*generar("EKU9003173C9", "X", dias=10, desde=ayer))
+        with self.assertRaisesRegex(sello.ErrorCSD, "no está vigente"):
+            sello.sellar_comprobante(xml40.construir(_factura()), vencido)
+
+    def test_no_sella_complementos_sin_hoja(self):
+        raiz = xml40.construir(_factura())
+        complemento = etree.SubElement(raiz, f"{{{xml40.NS_CFDI}}}Complemento")
+        etree.SubElement(complemento, "{http://www.sat.gob.mx/nomina12}Nomina")
+        with self.assertRaisesRegex(sello.ErrorCSD, "nomina12"):
+            sello.sellar_comprobante(raiz, self.csd)
 
 
 if __name__ == "__main__":

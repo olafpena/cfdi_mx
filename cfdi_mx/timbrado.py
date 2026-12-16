@@ -33,7 +33,7 @@ def _requerir_emisor(company):
 
 
 def _sellar(comprobante, emisor, pac):
-    if not pac.requiere_sello and not (emisor.certificado and sello.xslt_disponible()):
+    if not pac.requiere_sello and not emisor.certificado:
         return  # PAC Simulado sin CSD: XML sin sello
     sello.sellar_comprobante(comprobante, emisor.csd())
 
