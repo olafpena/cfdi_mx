@@ -20,10 +20,18 @@ cfdi_mx.botones = function (frm, { etiqueta, por_timbrar }) {
 	if (["Timbrado", "Cancelación en proceso"].includes(estado)) {
 		frm.add_custom_button(__("Cancelar CFDI"), () => cfdi_mx.cancelar(frm), grupo);
 	}
+	if (["Timbrado", "Cancelación en proceso", "Cancelado"].includes(estado)) {
+		frm.add_custom_button(__("PDF"), () => cfdi_mx.pdf(frm), grupo);
+	}
 	if (frm.doc.comprobante_cfdi) {
 		frm.add_custom_button(__("Comprobante y XML"), () =>
 			frappe.set_route("Form", "Comprobante CFDI", frm.doc.comprobante_cfdi), grupo);
 	}
+};
+
+cfdi_mx.pdf = function (frm) {
+	const parametros = new URLSearchParams({ doctype: frm.doctype, name: frm.doc.name });
+	window.open(`/api/method/cfdi_mx.timbrado.descargar_pdf?${parametros}`);
 };
 
 cfdi_mx.timbrar = function (frm) {

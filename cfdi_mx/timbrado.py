@@ -12,7 +12,7 @@ from frappe.utils import get_datetime
 
 from cfdi_mx import pac as pacs
 from cfdi_mx.campos import ERROR, SIN_TIMBRAR, TIMBRADO
-from cfdi_mx.comprobante import pagos20, sello, xml40
+from cfdi_mx.comprobante import impresion, pagos20, sello, xml40
 from cfdi_mx.comprobante.datos import comprobante_de_factura
 from cfdi_mx.comprobante.datos_pago import (
     VIGENTES, anticipos, complementos_vigentes, comprobante_de_pago, facturas_ppd)
@@ -67,6 +67,11 @@ def pago_requiere_complemento(pago):
     pe = frappe.get_doc("Payment Entry", pago)
     pe.check_permission("read")
     return bool(emisor_activo(pe.company) and facturas_ppd(pe))
+
+
+@frappe.whitelist()
+def descargar_pdf(doctype, name):
+    impresion.descargar_pdf(doctype, name)
 
 
 def _timbrar(doc, tipo, armar, construir):

@@ -1,0 +1,143 @@
+{#- Representación impresa del CFDI (comprobante/impresion.py). Solo tablas: wkhtmltopdf no entiende flex ni grid. -#}
+{%- set c = cfdi_para_imprimir(doc) -%}
+<style>
+	.cfdi { font-family: "Helvetica Neue", Arial, "DejaVu Sans", sans-serif; font-size: 11px; line-height: 1.4; color: #222; }
+	.cfdi table { width: 100%; border-collapse: collapse; margin: 0 0 12px; }
+	.cfdi td, .cfdi th { vertical-align: top; padding: 4px 6px; text-align: left; }
+	.cfdi .sin td { padding: 0 8px 0 0; }
+	.cfdi h1 { font-size: 19px; margin: 0 0 2px; font-weight: bold; }
+	.cfdi h2 { font-size: 10px; margin: 0 0 3px; color: #666; font-weight: bold; }
+	.cfdi .grande { font-size: 13px; font-weight: bold; }
+	.cfdi .tenue { color: #666; }
+	.cfdi .num { text-align: right; white-space: nowrap; }
+	.cfdi .renglones th { border-bottom: 1.5px solid #222; font-size: 10px; }
+	.cfdi .renglones td { border-bottom: 1px solid #ddd; }
+	.cfdi tr { page-break-inside: avoid; }
+	.cfdi .totales { margin: 0; }
+	.cfdi .totales td { padding: 1px 6px 1px 0; }
+	.cfdi .totales .total td { padding-top: 4px; }
+	.cfdi .total td { border-top: 1.5px solid #222; font-size: 14px; font-weight: bold; }
+	.cfdi .aviso { border: 2px solid #b00020; color: #b00020; padding: 6px 10px; margin: 0 0 12px; text-align: center; font-weight: bold; }
+	.cfdi .sello { font-family: "DejaVu Sans Mono", monospace; font-size: 7.5px; line-height: 1.35; word-wrap: break-word; word-break: break-all; margin: 0 0 6px; }
+	.cfdi .fiscal { table-layout: fixed; page-break-inside: avoid; border-top: 1px solid #ddd; }
+	.cfdi .fiscal > tbody > tr > td { padding-top: 10px; }
+</style>
+<div class="cfdi">
+{% if not c %}
+	<div class="aviso">{{ doc.name }} no está timbrado: no hay CFDI que imprimir. Usa CFDI → Timbrar.</div>
+{% else %}
+	{% if c.estado == "Cancelado" %}<div class="aviso">CFDI CANCELADO</div>
+	{% elif c.estado == "Cancelación en proceso" %}<div class="aviso">CANCELACIÓN EN PROCESO</div>{% endif %}
+	{% if c.simulado %}<div class="aviso">PRUEBA: TIMBRE SIMULADO, SIN VALIDEZ FISCAL</div>{% endif %}
+
+	<table class="sin"><tr>
+		<td style="width: 58%">
+			{% if c.logo %}<img src="{{ c.logo }}" style="max-height: 70px; max-width: 240px; margin-bottom: 6px">{% endif %}
+			<div class="grande">{{ c.emisor.nombre | e }}</div>
+			<div>RFC {{ c.emisor.rfc | e }}</div>
+			<div>Régimen fiscal: {{ c.emisor.regimen | e }}</div>
+			<div>Lugar de expedición: C.P. {{ c.lugar_expedicion }}</div>
+		</td>
+		<td>
+			<h1>{{ c.titulo }}</h1>
+			<div class="grande">{{ [c.serie, c.folio] | select | join(" ") | e }}</div>
+			<div>Fecha de emisión: {{ c.fecha }}</div>
+			<div>Fecha de certificación: {{ c.fecha_timbrado }}</div>
+			<div style="margin-top: 4px"><span class="tenue">Folio fiscal (UUID)</span><br>{{ c.uuid }}</div>
+		</td>
+	</tr></table>
+
+	<table class="sin"><tr>
+		<td style="width: 58%">
+			<h2>Cliente</h2>
+			<div class="grande">{{ c.receptor.nombre | e }}</div>
+			<div>RFC {{ c.receptor.rfc | e }}</div>
+			<div>Régimen fiscal: {{ c.receptor.regimen | e }}</div>
+			<div>Domicilio fiscal: C.P. {{ c.receptor.cp }}</div>
+			<div>Uso del CFDI: {{ c.receptor.uso | e }}</div>
+		</td>
+		<td>
+			{% if c.tipo != "P" %}
+			<h2>Pago</h2>
+			<div>Método: {{ c.metodo_pago }} {{ c.metodo_pago_nombre }}</div>
+			<div>Forma: {{ c.forma_pago | e }}</div>
+			<div>Moneda: {{ c.moneda }}{% if c.tipo_cambio %}, tipo de cambio {{ c.tipo_cambio }}{% endif %}</div>
+			{% endif %}
+			{% if c.relacionados %}
+			<div style="margin-top: 4px"><span class="tenue">{{ c.relacionados.relacion }}</span>
+			{% for u in c.relacionados.uuids %}<br>{{ u }}{% endfor %}</div>
+			{% endif %}
+		</td>
+	</tr></table>
+
+	{% if c.tipo != "P" %}
+	<table class="renglones">
+		<thead><tr><th>Clave SAT</th><th style="width: 42%">Descripción</th><th class="num">Cantidad</th><th>Unidad</th>
+			<th class="num">Precio unitario</th><th class="num">Importe</th></tr></thead>
+		<tbody>
+		{% for r in c.conceptos %}
+		<tr>
+			<td>{{ r.clave }}</td>
+			<td>{{ r.descripcion | e }}
+				<div class="tenue">{% if r.codigo %}{{ r.codigo | e }} · {% endif %}
+				{%- for i in r.impuestos %}{{ i.nombre }} {{ i.tasa }} ${{ i.importe }}{% if not loop.last %}, {% endif %}
+				{%- else %}{{ r.objeto }}{% endfor %}</div></td>
+			<td class="num">{{ r.cantidad }}</td>
+			<td>{{ r.unidad | e }}</td>
+			<td class="num">${{ r.valor_unitario }}</td>
+			<td class="num">${{ r.importe }}</td>
+		</tr>
+		{% endfor %}
+		</tbody>
+	</table>
+	<table class="sin" style="page-break-inside: avoid"><tr>
+		<td style="width: 58%"><h2>Total con letra</h2>{{ c.letra }}</td>
+		<td style="padding: 0"><table class="totales">
+			<tr><td>Subtotal</td><td class="num">${{ c.subtotal }}</td></tr>
+			{% if c.descuento %}<tr><td>Descuento</td><td class="num">-${{ c.descuento }}</td></tr>{% endif %}
+			{% for i in c.traslados %}<tr><td>{{ i.nombre }} {{ i.tasa }}</td><td class="num">${{ i.importe }}</td></tr>{% endfor %}
+			{% for i in c.retenciones %}<tr><td>{{ i.nombre }} retenido</td><td class="num">-${{ i.importe }}</td></tr>{% endfor %}
+			<tr class="total"><td>Total {{ c.moneda }}</td><td class="num">${{ c.total }}</td></tr>
+		</table></td>
+	</tr></table>
+	{% endif %}
+
+	{% for p in c.pagos %}
+	<table class="sin" style="page-break-inside: avoid"><tr>
+		<td style="width: 58%">
+			<h2>Pago recibido</h2>
+			<div>Fecha de pago: {{ p.fecha }}</div>
+			<div>Forma de pago: {{ p.forma_pago | e }}</div>
+			{% if p.operacion %}<div>Número de operación: {{ p.operacion | e }}</div>{% endif %}
+		</td>
+		<td><h2>Monto</h2><div class="grande">${{ p.monto }} {{ p.moneda }}</div><div class="tenue">{{ c.letra }}</div></td>
+	</tr></table>
+	<table class="renglones">
+		<thead><tr><th style="width: 42%">Factura pagada</th><th class="num">Parcialidad</th><th class="num">Saldo anterior</th>
+			<th class="num">Pagado</th><th class="num">Saldo pendiente</th></tr></thead>
+		<tbody>
+		{% for r in p.documentos %}
+		<tr><td>{{ r.folio | e }}<div class="tenue">{{ r.uuid }}</div></td><td class="num">{{ r.parcialidad }}</td>
+			<td class="num">${{ r.saldo_anterior }}</td><td class="num">${{ r.pagado }}</td><td class="num">${{ r.saldo_insoluto }}</td></tr>
+		{% endfor %}
+		</tbody>
+	</table>
+	{% if p.traslados or p.retenciones %}
+	<p>Impuestos incluidos en el pago:
+		{% for i in p.traslados + p.retenciones %}{{ i.nombre }} {{ i.tasa or "retenido" }} ${{ i.importe }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+	{% endif %}
+	{% endfor %}
+
+	<table class="sin fiscal"><tr>
+		<td style="width: 150px"><img src="data:image/png;base64,{{ c.qr }}" style="width: 140px; height: 140px" alt="Código QR para verificar el CFDI en el SAT"></td>
+		<td>
+			<div style="margin-bottom: 6px">Certificado del emisor: {{ c.certificado or "sin sello" }}<br>
+				Certificado del SAT: {{ c.certificado_sat }}<br>RFC del proveedor de certificación: {{ c.rfc_pac }}</div>
+			<h2>Sello digital del emisor</h2><div class="sello">{{ c.sello }}</div>
+			<h2>Sello digital del SAT</h2><div class="sello">{{ c.sello_sat }}</div>
+			<h2>Cadena original del complemento de certificación digital del SAT</h2><div class="sello">{{ c.cadena | e }}</div>
+		</td>
+	</tr></table>
+	<div style="text-align: center">Este documento es una representación impresa de un CFDI.</div>
+{% endif %}
+</div>

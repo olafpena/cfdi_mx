@@ -76,6 +76,16 @@ Cada cobro (Payment Entry) enviado que paga facturas **PPD** queda *Sin timbrar*
 - *Timbrar al enviar* solo aplica a facturas: el complemento siempre se timbra con el botón.
 - Solo pesos (MXN). Un cobro anterior a la factura (anticipo) se timbra con un aviso.
 
+### Representación impresa (PDF)
+
+**CFDI → PDF** en la factura o el cobro timbrado: datos fiscales, conceptos o facturas pagadas,
+total con letra, sellos, cadena original del timbre y el código QR de verificación del SAT. Todo
+se lee del XML timbrado, no de la factura. Avisa si el CFDI está cancelado o si el timbre es simulado.
+Usa el logo de la compañía (*Company Logo*), si lo tiene.
+
+El mismo diseño está como formatos de impresión **CFDI Factura** y **CFDI Complemento de Pago**,
+para imprimir o mandar por correo desde ERPNext. Se edita en `templates/cfdi_impreso.html`.
+
 ## Estructura
 
 | Archivo | Qué hace |
@@ -86,6 +96,7 @@ Cada cobro (Payment Entry) enviado que paga facturas **PPD** queda *Sin timbrar*
 | `comprobante/datos.py` | Sales Invoice → diccionario; qué le falta para timbrar |
 | `comprobante/pagos20.py` | Diccionario → XML del complemento de pagos 2.0 (sin Frappe) |
 | `comprobante/datos_pago.py` | Payment Entry → diccionario; parcialidad, saldos y qué le falta |
+| `comprobante/impresion.py` | XML timbrado → datos, QR y PDF de la representación impresa |
 | `comprobante/csd_prueba.py` | CSD autofirmado para practicar |
 | `pac/` | Interfaz `PAC` (timbrar, cancelar, estado) y el PAC Simulado |
 | `timbrado.py` | Timbrar y cancelar (métodos de los botones) |
@@ -97,14 +108,14 @@ Cada cobro (Payment Entry) enviado que paga facturas **PPD** queda *Sin timbrar*
 Sin sitio ni Frappe (XML, totales, sello, PAC Simulado):
 
 ```bash
-python -m unittest cfdi_mx.tests.test_comprobante cfdi_mx.tests.test_pagos20
+python -m unittest cfdi_mx.tests.test_comprobante cfdi_mx.tests.test_pagos20 cfdi_mx.tests.test_impresion
 ```
 
 En el Docker de `starexpress`:
 
 ```bash
 docker compose exec -w /home/frappe/frappe-bench/apps/cfdi_mx backend \
-  /home/frappe/frappe-bench/env/bin/python -m unittest cfdi_mx.tests.test_comprobante cfdi_mx.tests.test_pagos20
+  /home/frappe/frappe-bench/env/bin/python -m unittest cfdi_mx.tests.test_comprobante cfdi_mx.tests.test_pagos20 cfdi_mx.tests.test_impresion
 ```
 
 El flujo completo sobre un sitio (cobros, parcialidades, cancelaciones) lo prueba la regresión de
@@ -116,5 +127,4 @@ El flujo completo sobre un sitio (cobros, parcialidades, cancelaciones) lo prueb
 - Complementos de pago en otras monedas, y CFDI de anticipo.
 - **Público en general y factura global** (XAXX010101000, InformacionGlobal).
 - Impuestos por artículo (Item Tax Template) y tasas distintas de IVA por renglón.
-- Representación impresa (Print Format con QR y cadena del timbre).
 - Consulta periódica del estado de las cancelaciones *en proceso*.

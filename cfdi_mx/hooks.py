@@ -16,6 +16,9 @@ doctype_js = {
     "Payment Entry": ["public/js/cfdi.js", "public/js/payment_entry.js"],
 }
 
+# Print Format del CFDI (templates/cfdi_impreso.html)
+jinja = {"methods": ["cfdi_mx.comprobante.impresion.cfdi_para_imprimir"]}
+
 # Solo actúan en compañías con un Emisor CFDI activo (cfdi_mx/eventos.py)
 doc_events = {
     "Sales Invoice": {
