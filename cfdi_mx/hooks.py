@@ -10,9 +10,10 @@ required_apps = ["erpnext"]
 # (cfdi_mx/instalacion.py). Es idempotente: también lo corre el patch v0_1.
 after_install = "cfdi_mx.instalacion.instalar"
 
-# Botones Timbrar / Cancelar CFDI / XML en la factura (public/js/sales_invoice.js)
+# Botones Timbrar / Cancelar CFDI / XML en la factura y el cobro (public/js/cfdi.js)
 doctype_js = {
-    "Sales Invoice": "public/js/sales_invoice.js",
+    "Sales Invoice": ["public/js/cfdi.js", "public/js/sales_invoice.js"],
+    "Payment Entry": ["public/js/cfdi.js", "public/js/payment_entry.js"],
 }
 
 # Solo actúan en compañías con un Emisor CFDI activo (cfdi_mx/eventos.py)
@@ -24,5 +25,8 @@ doc_events = {
     },
     "Payment Entry": {
         "validate": "cfdi_mx.eventos.validar_pago",
+        "on_submit": "cfdi_mx.eventos.marcar_pago",
+        "on_update_after_submit": "cfdi_mx.eventos.marcar_pago",
+        "before_cancel": "cfdi_mx.eventos.antes_de_cancelar_pago",
     },
 }

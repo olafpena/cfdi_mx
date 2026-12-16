@@ -1,0 +1,66 @@
+{
+ "actions": [],
+ "creation": "2026-12-16 14:00:00.000000",
+ "modified": "2026-12-16 14:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "doctype": "DocType",
+ "name": "Documento Pagado CFDI",
+ "module": "CFDI",
+ "engine": "InnoDB",
+ "istable": 1,
+ "links": [],
+ "states": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "field_order": [
+  "factura",
+  "uuid_factura",
+  "parcialidad",
+  "saldo_anterior",
+  "importe_pagado",
+  "saldo_insoluto"
+ ],
+ "fields": [
+  {
+   "fieldname": "factura",
+   "fieldtype": "Link",
+   "label": "Factura",
+   "in_list_view": 1,
+   "options": "Sales Invoice",
+   "reqd": 1
+  },
+  {
+   "fieldname": "uuid_factura",
+   "fieldtype": "Data",
+   "label": "Folio fiscal (UUID)",
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "parcialidad",
+   "fieldtype": "Int",
+   "label": "Parcialidad",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "saldo_anterior",
+   "fieldtype": "Currency",
+   "label": "Saldo anterior",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "importe_pagado",
+   "fieldtype": "Currency",
+   "label": "Pagado",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "saldo_insoluto",
+   "fieldtype": "Currency",
+   "label": "Saldo insoluto",
+   "in_list_view": 1
+  }
+ ],
+ "permissions": [],
+ "description": "Factura que paga un complemento de pago (CFDI tipo P), con su parcialidad y saldos."
+}

@@ -1,8 +1,9 @@
-"""Timbrado y cancelación de facturas (Sales Invoice).
+"""Timbrado y cancelación de facturas (Sales Invoice) y complementos de pago (Payment Entry).
 
     Factura enviada -> timbrar_factura -> Comprobante CFDI (XML timbrado) + uuid en la factura
     Cancelar CFDI   -> cancelar_cfdi   -> el PAC cancela ante el SAT -> ya se puede cancelar
                                           la factura en ERPNext
+    Cobro de facturas PPD -> timbrar_pago -> CFDI tipo P con complemento de pagos 2.0
 """
 
 import frappe
@@ -10,9 +11,11 @@ from frappe import _
 from frappe.utils import get_datetime
 
 from cfdi_mx import pac as pacs
-from cfdi_mx.campos import CANCELACION_EN_PROCESO, CANCELADO, ERROR, SIN_TIMBRAR, TIMBRADO
-from cfdi_mx.comprobante import sello, xml40
+from cfdi_mx.campos import ERROR, SIN_TIMBRAR, TIMBRADO
+from cfdi_mx.comprobante import pagos20, sello, xml40
 from cfdi_mx.comprobante.datos import comprobante_de_factura
+from cfdi_mx.comprobante.datos_pago import (
+    VIGENTES, anticipos, complementos_vigentes, comprobante_de_pago, facturas_ppd)
 
 MOTIVOS = {"01", "02", "03", "04"}
 
@@ -37,50 +40,95 @@ def _sellar(comprobante, emisor, pac):
 
 @frappe.whitelist()
 def timbrar_factura(factura):
-    si = frappe.get_doc("Sales Invoice", factura)
+    si = frappe.get_doc("Sales Invoice", factura, for_update=True)
     si.check_permission("submit")
     if si.docstatus != 1:
         frappe.throw(_("Solo se timbran facturas enviadas."))
-    if si.estado_cfdi in (TIMBRADO, CANCELACION_EN_PROCESO):
-        frappe.throw(_("La factura ya está timbrada ({0}).").format(si.uuid_cfdi))
+    return _timbrar(si, "E" if si.is_return else "I", comprobante_de_factura, xml40.construir)
 
-    emisor = _requerir_emisor(si.company)
+
+@frappe.whitelist()
+def timbrar_pago(pago):
+    """Complemento de pago (CFDI tipo P) de un cobro de facturas PPD."""
+    pe = frappe.get_doc("Payment Entry", pago, for_update=True)
+    pe.check_permission("submit")
+    if pe.docstatus != 1:
+        frappe.throw(_("Solo se timbran cobros enviados."))
+    uuid = _timbrar(pe, "P", comprobante_de_pago, pagos20.construir)
+    if previas := anticipos(pe, facturas_ppd(pe)):
+        frappe.msgprint(_("El cobro es anterior a la factura {0}. Si fue un anticipo, confirma con tu contador "
+                          "que proceda el complemento de pago.").format(", ".join(previas)),
+                        title=_("Revisa este complemento"), indicator="orange")
+    return uuid
+
+
+@frappe.whitelist()
+def pago_requiere_complemento(pago):
+    pe = frappe.get_doc("Payment Entry", pago)
+    pe.check_permission("read")
+    return bool(emisor_activo(pe.company) and facturas_ppd(pe))
+
+
+def _timbrar(doc, tipo, armar, construir):
+    """Timbra `doc`: `armar(doc, emisor)` da el diccionario y `construir` lo pasa a XML."""
+    if doc.estado_cfdi in VIGENTES:
+        frappe.throw(_("{0} ya está timbrado ({1}).").format(doc.name, doc.uuid_cfdi))
+
+    emisor = _requerir_emisor(doc.company)
     pac = pacs.obtener(emisor)
-    registro = _comprobante(si)
+    datos = armar(doc, emisor)
+    registro = _comprobante(doc, tipo)
     try:
-        datos = comprobante_de_factura(si, emisor)
-        comprobante = xml40.construir(datos)
+        comprobante = construir(datos)
         _sellar(comprobante, emisor, pac)
         timbre = pac.timbrar(xml40.a_bytes(comprobante))
     except (pacs.ErrorPAC, sello.ErrorCSD) as e:
-        _registrar_error(si, registro, str(e))
+        _registrar_error(doc, registro, str(e))
         frappe.throw(str(e), title=_("No se pudo timbrar"))
 
     registro.update({
         "estado": TIMBRADO, "uuid": timbre.uuid, "fecha_timbrado": get_datetime(timbre.fecha_timbrado),
         "pac": pac.nombre, "rfc_receptor": datos["receptor"]["rfc"], "total": datos["total"], "error": None,
     })
+    registro.set("documentos", [{
+        "factura": d["nombre"], "uuid_factura": d["factura"]["uuid"], "parcialidad": d["parcialidad"],
+        "saldo_anterior": d["saldo_anterior"], "importe_pagado": d["pagado"], "saldo_insoluto": d["saldo_insoluto"],
+    } for d in datos.get("documentos", [])])
     registro.save(ignore_permissions=True)
     registro.db_set("xml", _adjuntar(registro, f"{timbre.uuid}.xml", timbre.xml))
-    si.db_set({"estado_cfdi": TIMBRADO, "uuid_cfdi": timbre.uuid, "comprobante_cfdi": registro.name})
-    si.add_comment("Info", _("CFDI timbrado: {0}").format(timbre.uuid))
+    doc.db_set({"estado_cfdi": TIMBRADO, "uuid_cfdi": timbre.uuid, "comprobante_cfdi": registro.name})
+    doc.add_comment("Info", _("CFDI timbrado: {0}").format(timbre.uuid))
     return timbre.uuid
 
 
 @frappe.whitelist()
 def cancelar_cfdi(factura, motivo, uuid_sustitucion=None):
-    si = frappe.get_doc("Sales Invoice", factura)
+    si = frappe.get_doc("Sales Invoice", factura, for_update=True)
     si.check_permission("cancel")
-    if si.estado_cfdi not in (TIMBRADO, CANCELACION_EN_PROCESO):
-        frappe.throw(_("La factura no tiene un CFDI vigente."))
+    if pagos := [p.referencia_name for p in complementos_vigentes(si.name)]:
+        frappe.throw(_("La factura tiene complementos de pago vigentes: cancela primero el CFDI de {0}.").format(
+            ", ".join(pagos)))
+    return _cancelar(si, motivo, uuid_sustitucion)
+
+
+@frappe.whitelist()
+def cancelar_cfdi_pago(pago, motivo, uuid_sustitucion=None):
+    pe = frappe.get_doc("Payment Entry", pago, for_update=True)
+    pe.check_permission("cancel")
+    return _cancelar(pe, motivo, uuid_sustitucion)
+
+
+def _cancelar(doc, motivo, uuid_sustitucion):
+    if doc.estado_cfdi not in VIGENTES:
+        frappe.throw(_("{0} no tiene un CFDI vigente.").format(doc.name))
     if motivo not in MOTIVOS:
         frappe.throw(_("Motivo de cancelación inválido: {0}").format(motivo))
     if motivo == "01" and not uuid_sustitucion:
         frappe.throw(_("Con el motivo 01 hace falta el UUID del CFDI que sustituye a este."))
 
-    emisor = _requerir_emisor(si.company)
+    emisor = _requerir_emisor(doc.company)
     pac = pacs.obtener(emisor)
-    registro = frappe.get_doc("Comprobante CFDI", si.comprobante_cfdi)
+    registro = frappe.get_doc("Comprobante CFDI", doc.comprobante_cfdi)
     try:
         resultado = pac.cancelar(registro.uuid, emisor.rfc, registro.rfc_receptor, xml40.importe(registro.total),
                                  motivo, uuid_sustitucion if motivo == "01" else None)
@@ -93,8 +141,8 @@ def cancelar_cfdi(factura, motivo, uuid_sustitucion=None):
     registro.save(ignore_permissions=True)
     if resultado.acuse:
         registro.db_set("acuse_cancelacion", _adjuntar(registro, f"acuse-{registro.uuid}.xml", resultado.acuse))
-    si.db_set("estado_cfdi", resultado.estado)
-    si.add_comment("Info", _("CFDI {0}: {1} (motivo {2})").format(registro.uuid, resultado.estado, motivo))
+    doc.db_set("estado_cfdi", resultado.estado)
+    doc.add_comment("Info", _("CFDI {0}: {1} (motivo {2})").format(registro.uuid, resultado.estado, motivo))
     return resultado.estado
 
 
@@ -107,14 +155,14 @@ def timbrar_en_segundo_plano(factura):
         frappe.log_error(title=_("CFDI: no se pudo timbrar {0}").format(factura))
 
 
-def _comprobante(si):
-    """El Comprobante CFDI pendiente de la factura (de un intento anterior que falló) o uno nuevo."""
+def _comprobante(si, tipo):
+    """El Comprobante CFDI pendiente del documento (de un intento anterior que falló) o uno nuevo."""
     nombre = frappe.db.get_value("Comprobante CFDI", {
         "referencia_doctype": si.doctype, "referencia_name": si.name, "estado": ["in", [SIN_TIMBRAR, ERROR]]})
     if nombre:
         return frappe.get_doc("Comprobante CFDI", nombre)
     return frappe.get_doc({
-        "doctype": "Comprobante CFDI", "tipo": "E" if si.is_return else "I", "company": si.company,
+        "doctype": "Comprobante CFDI", "tipo": tipo, "company": si.company,
         "referencia_doctype": si.doctype, "referencia_name": si.name, "estado": SIN_TIMBRAR,
     }).insert(ignore_permissions=True)
 

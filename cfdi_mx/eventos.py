@@ -3,8 +3,9 @@
 import frappe
 from frappe import _
 
-from cfdi_mx.campos import CANCELACION_EN_PROCESO, PPD, TIMBRADO
+from cfdi_mx.campos import PPD, SIN_TIMBRAR
 from cfdi_mx.comprobante.datos import FORMA_POR_DEFINIR, faltantes
+from cfdi_mx.comprobante.datos_pago import VIGENTES, facturas_ppd
 
 
 def _emisor(company):
@@ -27,13 +28,18 @@ def validar_factura(doc, method=None):
 
 def al_enviar_factura(doc, method=None):
     emisor = _emisor(doc.company)
+    if emisor and doc.metodo_pago_sat == PPD:
+        # Anticipos que se aplicaron a esta factura al enviarla
+        for pago in set(frappe.get_all("Payment Entry Reference", filters={
+                "reference_doctype": doc.doctype, "reference_name": doc.name, "docstatus": 1}, pluck="parent")):
+            marcar_pago(frappe.get_doc("Payment Entry", pago))
     if emisor and emisor.timbrar_al_enviar:
         frappe.enqueue("cfdi_mx.timbrado.timbrar_en_segundo_plano", factura=doc.name,
                        queue="short", enqueue_after_commit=True)
 
 
 def antes_de_cancelar_factura(doc, method=None):
-    if doc.get("estado_cfdi") in (TIMBRADO, CANCELACION_EN_PROCESO):
+    if doc.get("estado_cfdi") in VIGENTES:
         frappe.throw(_("La factura tiene un CFDI vigente ({0}). Cancélalo primero ante el SAT con el "
                        "botón CFDI > Cancelar CFDI.").format(doc.uuid_cfdi))
 
@@ -47,4 +53,24 @@ def validar_pago(doc, method=None):
             "Sales Invoice", {"name": ["in", facturas], "metodo_pago_sat": PPD}):
         frappe.throw(_("Este cobro es de facturas PPD: captura la forma de pago SAT (va en el "
                        "complemento de pago)."))
-    # TODO: complemento de pago 2.0 (CFDI tipo P) al enviar el cobro
+
+
+def marcar_pago(doc, method=None):
+    """Al enviar el cobro, o al aplicarlo después a otra factura: si paga facturas PPD le falta su complemento."""
+    if not _emisor(doc.company):
+        return
+    facturas = facturas_ppd(doc)
+    if doc.estado_cfdi in VIGENTES:
+        timbrado = {d.factura: d.importe_pagado for d in frappe.get_all(
+            "Documento Pagado CFDI", filters={"parent": doc.comprobante_cfdi}, fields=["factura", "importe_pagado"])}
+        if timbrado != dict(facturas):
+            frappe.msgprint(_("El cobro {0} cambió después de timbrar su complemento de pago. Cancela ese CFDI y "
+                              "vuelve a timbrarlo para que coincida.").format(doc.name), indicator="orange")
+    elif facturas and not doc.estado_cfdi:
+        doc.db_set("estado_cfdi", SIN_TIMBRAR)
+
+
+def antes_de_cancelar_pago(doc, method=None):
+    if doc.get("estado_cfdi") in VIGENTES:
+        frappe.throw(_("El cobro tiene un complemento de pago vigente ({0}). Cancélalo primero ante el SAT con el "
+                       "botón CFDI > Cancelar CFDI.").format(doc.uuid_cfdi))

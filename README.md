@@ -3,9 +3,9 @@
 App de Frappe/ERPNext v16 que timbra las facturas (Sales Invoice) como CFDI 4.0.
 Es independiente de la app `taller`: solo depende de `erpnext`.
 
-> **Estado: esqueleto.** Ya hay timbrado y cancelación de facturas de ingreso y notas de
-> crédito con un PAC **simulado** (sin validez fiscal). Falta un PAC real, el complemento de
-> pago y la factura global (ver *Pendiente*).
+> **Estado: en desarrollo.** Ya hay timbrado y cancelación de facturas de ingreso, notas de
+> crédito y complementos de pago con un PAC **simulado** (sin validez fiscal). Falta un PAC
+> real y la factura global (ver *Pendiente*).
 
 ## Instalación
 
@@ -47,6 +47,19 @@ sustituye). Mientras el CFDI esté vigente, ERPNext no deja cancelar la factura.
 Las devoluciones (Sales Invoice con *Is Return*) se timbran como egreso (E), relacionadas (01)
 con la factura original.
 
+### Complemento de pago
+
+Cada cobro (Payment Entry) enviado que paga facturas **PPD** queda *Sin timbrar* y se timbra con
+**CFDI → Timbrar complemento de pago** (CFDI tipo P, complemento de pagos 2.0).
+
+- Los impuestos se leen del XML timbrado de cada factura y se prorratean con lo pagado.
+- Parcialidad y saldos salen de los complementos vigentes y quedan en la tabla *Facturas pagadas*
+  del Comprobante CFDI. Los cobros de una factura se timbran en orden de fecha.
+- Mientras esté vigente, no se cancela el cobro ni el CFDI de sus facturas. Cancelado, el cobro se
+  puede volver a timbrar.
+- *Timbrar al enviar* solo aplica a facturas: el complemento siempre se timbra con el botón.
+- Solo pesos (MXN). Un cobro anterior a la factura (anticipo) se timbra con un aviso.
+
 ## Estructura
 
 | Archivo | Qué hace |
@@ -55,6 +68,8 @@ con la factura original.
 | `comprobante/xml40.py` | Diccionario → XML CFDI 4.0; impuestos por concepto y totales (sin Frappe) |
 | `comprobante/sello.py` | CSD: número de certificado, cadena original (XSLT del SAT) y sello (sin Frappe) |
 | `comprobante/datos.py` | Sales Invoice → diccionario; qué le falta para timbrar |
+| `comprobante/pagos20.py` | Diccionario → XML del complemento de pagos 2.0 (sin Frappe) |
+| `comprobante/datos_pago.py` | Payment Entry → diccionario; parcialidad, saldos y qué le falta |
 | `pac/` | Interfaz `PAC` (timbrar, cancelar, estado) y el PAC Simulado |
 | `timbrado.py` | Timbrar y cancelar (métodos de los botones) |
 | `eventos.py` | doc_events: valida al enviar, timbra al enviar, bloquea la cancelación |
@@ -65,20 +80,23 @@ con la factura original.
 Sin sitio ni Frappe (XML, totales, sello, PAC Simulado):
 
 ```bash
-python -m unittest cfdi_mx.tests.test_comprobante
+python -m unittest cfdi_mx.tests.test_comprobante cfdi_mx.tests.test_pagos20
 ```
 
 En el Docker de `starexpress`:
 
 ```bash
 docker compose exec -w /home/frappe/frappe-bench/apps/cfdi_mx backend \
-  /home/frappe/frappe-bench/env/bin/python -m unittest cfdi_mx.tests.test_comprobante
+  /home/frappe/frappe-bench/env/bin/python -m unittest cfdi_mx.tests.test_comprobante cfdi_mx.tests.test_pagos20
 ```
+
+El flujo completo sobre un sitio (cobros, parcialidades, cancelaciones) lo prueba la regresión de
+`taller` (caso `complemento_de_pago`).
 
 ## Pendiente
 
 - **PAC real**: una subclase de `cfdi_mx.pac.base.PAC` y su opción en el campo `pac` del Emisor.
-- **Complemento de pago 2.0** (CFDI tipo P) por cada cobro de facturas PPD (`eventos.validar_pago`).
+- Complementos de pago en otras monedas, y CFDI de anticipo.
 - **Público en general y factura global** (XAXX010101000, InformacionGlobal).
 - Impuestos por artículo (Item Tax Template) y tasas distintas de IVA por renglón.
 - Representación impresa (Print Format con QR y cadena del timbre).

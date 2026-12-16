@@ -1,7 +1,7 @@
 {
  "actions": [],
  "creation": "2026-12-10 12:00:00.000000",
- "modified": "2026-12-10 12:00:00.000000",
+ "modified": "2026-12-16 14:00:00.000000",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "doctype": "DocType",
@@ -26,6 +26,8 @@
   "rfc_receptor",
   "columna_2",
   "total",
+  "seccion_documentos",
+  "documentos",
   "seccion_archivos",
   "xml",
   "acuse_cancelacion",
@@ -118,6 +120,19 @@
    "fieldname": "total",
    "fieldtype": "Currency",
    "label": "Total"
+  },
+  {
+   "fieldname": "seccion_documentos",
+   "fieldtype": "Section Break",
+   "label": "Facturas pagadas",
+   "depends_on": "eval:doc.tipo === 'P'"
+  },
+  {
+   "fieldname": "documentos",
+   "fieldtype": "Table",
+   "label": "Facturas pagadas",
+   "options": "Documento Pagado CFDI",
+   "read_only": 1
   },
   {
    "fieldname": "seccion_archivos",
