@@ -1,4 +1,4 @@
-// Timbrar, cancelar y ver el CFDI: común a la factura y al cobro (cfdi_mx/timbrado.py)
+// Timbrar, cancelar y ver el CFDI: común a la factura, el cobro y la factura global (cfdi_mx/timbrado.py)
 frappe.provide("cfdi_mx");
 
 cfdi_mx.metodos = {
@@ -7,6 +7,10 @@ cfdi_mx.metodos = {
 	},
 	"Payment Entry": {
 		timbrar: "cfdi_mx.timbrado.timbrar_pago", cancelar: "cfdi_mx.timbrado.cancelar_cfdi_pago", argumento: "pago",
+	},
+	"Factura Global CFDI": {
+		timbrar: "cfdi_mx.timbrado.timbrar_global", cancelar: "cfdi_mx.timbrado.cancelar_cfdi_global",
+		argumento: "factura_global",
 	},
 };
 

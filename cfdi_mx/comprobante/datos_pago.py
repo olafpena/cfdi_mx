@@ -13,7 +13,7 @@ from frappe.utils import flt, getdate, now_datetime
 
 from cfdi_mx.campos import CANCELACION_EN_PROCESO, PPD, TIMBRADO
 from cfdi_mx.comprobante import pagos20
-from cfdi_mx.comprobante.datos import FORMA_POR_DEFINIR
+from cfdi_mx.comprobante.datos import FORMA_POR_DEFINIR, datos_fiscales_faltantes, receptor
 
 VIGENTES = (TIMBRADO, CANCELACION_EN_PROCESO)
 
@@ -55,10 +55,7 @@ def _errores(pe, facturas, cliente) -> list[str]:
     errores = []
     if not facturas:
         return [_("El cobro {0} no paga ninguna factura PPD: no lleva complemento de pago.").format(pe.name)]
-    for campo, etiqueta in (("tax_id", _("RFC (Tax ID)")), ("regimen_fiscal", _("Régimen fiscal")),
-                            ("codigo_postal_fiscal", _("Código postal fiscal"))):
-        if not cliente.get(campo):
-            errores.append(_("{0} del cliente {1}").format(etiqueta, pe.party))
+    errores += datos_fiscales_faltantes(cliente, pe.party)
     if not pe.forma_pago_sat or pe.forma_pago_sat == FORMA_POR_DEFINIR:
         errores.append(_("Forma de pago SAT del cobro (no puede ser 99)"))
     if getdate(pe.posting_date) > getdate():
@@ -127,12 +124,7 @@ def comprobante_de_pago(pe, emisor) -> dict:
         "fecha": ahora.strftime("%Y-%m-%dT%H:%M:%S"),
         "lugar_expedicion": emisor.lugar_expedicion,
         "emisor": {"rfc": emisor.rfc, "nombre": emisor.nombre_fiscal, "regimen_fiscal": emisor.regimen_fiscal},
-        "receptor": {
-            "rfc": cliente.tax_id.strip().upper(),
-            "nombre": (cliente.nombre_fiscal or cliente.customer_name).strip().upper(),
-            "domicilio_fiscal": cliente.codigo_postal_fiscal,
-            "regimen_fiscal": cliente.regimen_fiscal,
-        },
+        "receptor": receptor(cliente, emisor),
         "pago": {"fecha": _fecha_de_pago(pe, ahora), "forma_pago": pe.forma_pago_sat,
                  "num_operacion": (pe.reference_no or "").replace("|", " ").strip()[:100]},
         "documentos": documentos,

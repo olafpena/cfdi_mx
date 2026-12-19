@@ -3,3 +3,4 @@
 [post_model_sync]
 cfdi_mx.patches.v0_1.instalar
 cfdi_mx.patches.v0_2.complemento_de_pago
+cfdi_mx.patches.v0_3.factura_global

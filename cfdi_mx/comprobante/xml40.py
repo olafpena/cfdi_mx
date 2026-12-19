@@ -10,6 +10,7 @@ calculan los impuestos totales y se escribe el XML. Forma del diccionario:
         "emisor": {"rfc": ..., "nombre": ..., "regimen_fiscal": "601"},
         "receptor": {"rfc": ..., "nombre": ..., "domicilio_fiscal": "64000",
                      "regimen_fiscal": "612", "uso_cfdi": "G03"},
+        "informacion_global": {"periodicidad": "01", "meses": "12", "anio": 2026},  # solo factura global
         "relacionados": {"tipo_relacion": "01", "uuids": [...]},        # opcional
         "conceptos": [{
             "clave_prod_serv": "01010101", "no_identificacion": "ART-1", "cantidad": 1,
@@ -118,6 +119,9 @@ def construir(comprobante: dict) -> etree._Element:
               Exportacion=c.get("exportacion", "01"), MetodoPago=c.get("metodo_pago"),
               LugarExpedicion=c["lugar_expedicion"])
     raiz.set(f"{{{NS_XSI}}}schemaLocation", ESQUEMA)
+
+    if g := c.get("informacion_global"):
+        _e(raiz, "InformacionGlobal", Periodicidad=g["periodicidad"], Meses=g["meses"], **{"Año": g["anio"]})
 
     if c.get("relacionados") and c["relacionados"].get("uuids"):
         relacionados = _e(raiz, "CfdiRelacionados", TipoRelacion=c["relacionados"]["tipo_relacion"])

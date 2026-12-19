@@ -7,6 +7,8 @@ CFDI (IVA trasladado, IVA retenido, ISR retenido), aplicados a todos los concept
 ObjetoImp 02. Al final se compara el total del XML con el de la factura.
 """
 
+import unicodedata
+
 import frappe
 from frappe import _
 from frappe.utils import flt, now_datetime, strip_html
@@ -18,6 +20,40 @@ RFC_PUBLICO_GENERAL = "XAXX010101000"
 RFC_EXTRANJERO = "XEXX010101000"
 FORMA_POR_DEFINIR = "99"
 TOLERANCIA_TOTAL = 0.01
+# Con el RFC genérico el SAT fija régimen y uso, y el domicilio fiscal es el lugar de expedición
+NOMBRE_PUBLICO_GENERAL = "PUBLICO EN GENERAL"
+REGIMEN_PUBLICO_GENERAL = "616"
+USO_PUBLICO_GENERAL = "S01"
+
+
+def es_publico_general(rfc) -> bool:
+    return (rfc or "").strip().upper() == RFC_PUBLICO_GENERAL
+
+
+def _sin_acentos(texto) -> str:
+    return "".join(x for x in unicodedata.normalize("NFD", texto) if not unicodedata.combining(x)).upper().strip()
+
+
+def datos_fiscales_faltantes(cliente, nombre) -> list[str]:
+    """RFC, régimen y código postal del cliente; con el RFC genérico solo hace falta el RFC."""
+    if not cliente.get("tax_id"):
+        return [_("RFC (Tax ID) del cliente {0}. Si no lo da, captura el genérico {1}").format(nombre, RFC_PUBLICO_GENERAL)]
+    if es_publico_general(cliente.get("tax_id")):
+        return []
+    return [_("{0} del cliente {1}").format(etiqueta, nombre) for campo, etiqueta in (
+        ("regimen_fiscal", _("Régimen fiscal")), ("codigo_postal_fiscal", _("Código postal fiscal")))
+        if not cliente.get(campo)]
+
+
+def receptor(cliente, emisor, uso_cfdi=None) -> dict:
+    general = es_publico_general(cliente.tax_id)
+    return {
+        "rfc": cliente.tax_id.strip().upper(),
+        "nombre": (cliente.nombre_fiscal or cliente.customer_name).strip().upper(),
+        "domicilio_fiscal": emisor.lugar_expedicion if general else cliente.codigo_postal_fiscal,
+        "regimen_fiscal": REGIMEN_PUBLICO_GENERAL if general else cliente.regimen_fiscal,
+        "uso_cfdi": USO_PUBLICO_GENERAL if general else uso_cfdi,
+    }
 
 
 def faltantes(si) -> list[str]:
@@ -25,13 +61,8 @@ def faltantes(si) -> list[str]:
     errores = []
     cliente = frappe.db.get_value("Customer", si.customer,
                                   ["tax_id", "regimen_fiscal", "codigo_postal_fiscal"], as_dict=True)
-    if not cliente.tax_id:
-        errores.append(_("RFC (Tax ID) del cliente {0}").format(si.customer))
-    if not cliente.regimen_fiscal:
-        errores.append(_("Régimen fiscal del cliente {0}").format(si.customer))
-    if not cliente.codigo_postal_fiscal:
-        errores.append(_("Código postal fiscal del cliente {0}").format(si.customer))
-    if not si.uso_cfdi:
+    errores += datos_fiscales_faltantes(cliente, si.customer)
+    if not si.uso_cfdi and not es_publico_general(cliente.tax_id):
         errores.append(_("Uso CFDI de la factura"))
     if si.metodo_pago_sat != PPD and not si.forma_pago_sat:
         errores.append(_("Forma de pago de la factura"))
@@ -44,7 +75,7 @@ def faltantes(si) -> list[str]:
     return errores
 
 
-def _impuestos(si, emisor):
+def impuestos_de_factura(si, emisor):
     """[(lista, impuesto, tasa)] de los renglones de impuestos que van al CFDI."""
     cuentas = {
         emisor.cuenta_iva_trasladado: ("traslados", IVA),
@@ -69,7 +100,11 @@ def comprobante_de_factura(si, emisor) -> dict:
                      title=_("Datos fiscales incompletos"))
 
     cliente = frappe.get_cached_doc("Customer", si.customer)
-    impuestos = _impuestos(si, emisor)
+    if es_publico_general(cliente.tax_id) and _sin_acentos(
+            cliente.nombre_fiscal or cliente.customer_name) == NOMBRE_PUBLICO_GENERAL:
+        frappe.throw(_("Una venta a {0} va en una Factura Global CFDI. Para facturarla sola, pon el nombre del "
+                       "cliente en Nombre fiscal.").format(NOMBRE_PUBLICO_GENERAL), title=_("Público en general"))
+    impuestos = impuestos_de_factura(si, emisor)
     conceptos = []
     for i in si.items:
         item = frappe.get_cached_value("Item", i.item_code, ["clave_producto_sat", "objeto_impuesto"], as_dict=True)
@@ -104,22 +139,18 @@ def comprobante_de_factura(si, emisor) -> dict:
         "exportacion": si.exportacion or "01",
         "lugar_expedicion": emisor.lugar_expedicion,
         "emisor": {"rfc": emisor.rfc, "nombre": emisor.nombre_fiscal, "regimen_fiscal": emisor.regimen_fiscal},
-        "receptor": {
-            "rfc": cliente.tax_id.strip().upper(),
-            "nombre": (cliente.nombre_fiscal or cliente.customer_name).strip().upper(),
-            "domicilio_fiscal": cliente.codigo_postal_fiscal,
-            "regimen_fiscal": cliente.regimen_fiscal,
-            "uso_cfdi": si.uso_cfdi,
-        },
+        "receptor": receptor(cliente, emisor, si.uso_cfdi),
         "conceptos": conceptos,
     }
-    # TODO: factura a público en general (XAXX010101000) y factura global (InformacionGlobal)
 
     if si.is_return:
         # Nota de crédito: valores positivos, relacionada (01) con la factura original
         for c in conceptos:
             c["cantidad"], c["importe"] = abs(c["cantidad"]), abs(c["importe"])
-        uuid = frappe.db.get_value("Sales Invoice", si.return_against, "uuid_cfdi")
+        uuid, en_global = frappe.db.get_value("Sales Invoice", si.return_against, ["uuid_cfdi", "factura_global"])
+        if en_global:
+            frappe.throw(_("La factura {0} está en la factura global {1}: por ahora no se timbran notas de crédito de "
+                           "facturas globales.").format(si.return_against, en_global))
         if not uuid:
             frappe.throw(_("La factura {0} que se devuelve no está timbrada.").format(si.return_against))
         datos["relacionados"] = {"tipo_relacion": "01", "uuids": [uuid]}

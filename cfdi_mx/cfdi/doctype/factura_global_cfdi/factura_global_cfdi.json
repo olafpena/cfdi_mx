@@ -1,0 +1,223 @@
+{
+ "actions": [],
+ "creation": "2026-12-17 12:00:00.000000",
+ "modified": "2026-12-17 12:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "doctype": "DocType",
+ "name": "Factura Global CFDI",
+ "module": "CFDI",
+ "engine": "InnoDB",
+ "links": [],
+ "states": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "field_order": [
+  "company",
+  "periodicidad",
+  "fecha",
+  "columna_1",
+  "desde",
+  "hasta",
+  "mes",
+  "anio",
+  "forma_pago_sat",
+  "seccion_facturas",
+  "traer_facturas",
+  "facturas",
+  "total",
+  "seccion_cfdi",
+  "estado_cfdi",
+  "columna_2",
+  "uuid_cfdi",
+  "comprobante_cfdi",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Compañía",
+   "options": "Company",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "periodicidad",
+   "fieldtype": "Select",
+   "label": "Periodicidad",
+   "options": "01 Diario\n02 Semanal\n03 Quincenal\n04 Mensual",
+   "default": "01 Diario",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "fecha",
+   "fieldtype": "Date",
+   "label": "Fecha",
+   "default": "Today",
+   "reqd": 1,
+   "description": "Cualquier día del periodo. La semana va de lunes a domingo."
+  },
+  {
+   "fieldname": "columna_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "desde",
+   "fieldtype": "Date",
+   "label": "Desde",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "hasta",
+   "fieldtype": "Date",
+   "label": "Hasta",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "mes",
+   "fieldtype": "Int",
+   "label": "Mes",
+   "hidden": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "anio",
+   "fieldtype": "Int",
+   "label": "Año",
+   "hidden": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "forma_pago_sat",
+   "fieldtype": "Link",
+   "label": "Forma de pago",
+   "options": "Forma Pago SAT",
+   "description": "Vacía: la de mayor importe entre las facturas."
+  },
+  {
+   "fieldname": "seccion_facturas",
+   "fieldtype": "Section Break",
+   "label": "Ventas a público en general"
+  },
+  {
+   "fieldname": "traer_facturas",
+   "fieldtype": "Button",
+   "label": "Traer facturas del periodo",
+   "depends_on": "eval:!doc.docstatus"
+  },
+  {
+   "fieldname": "facturas",
+   "fieldtype": "Table",
+   "label": "Facturas",
+   "options": "Venta Factura Global CFDI"
+  },
+  {
+   "fieldname": "total",
+   "fieldtype": "Currency",
+   "label": "Total",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "seccion_cfdi",
+   "fieldtype": "Section Break",
+   "label": "CFDI",
+   "depends_on": "eval:doc.docstatus"
+  },
+  {
+   "fieldname": "estado_cfdi",
+   "fieldtype": "Select",
+   "label": "Estado CFDI",
+   "options": "\nSin timbrar\nTimbrado\nCancelación en proceso\nCancelado\nError",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only": 1,
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "columna_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "uuid_cfdi",
+   "fieldtype": "Data",
+   "label": "Folio fiscal (UUID)",
+   "read_only": 1,
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "comprobante_cfdi",
+   "fieldtype": "Link",
+   "label": "Comprobante CFDI",
+   "options": "Comprobante CFDI",
+   "read_only": 1,
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Modificada de",
+   "options": "Factura Global CFDI",
+   "no_copy": 1,
+   "print_hide": 1,
+   "read_only": 1
+  }
+ ],
+ "autoname": "FG-.YYYY.-.#####",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "description": "Un solo CFDI para las ventas a público en general (RFC XAXX010101000) de un periodo.",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "print": 1,
+   "export": 1,
+   "report": 1,
+   "share": 1,
+   "email": 1,
+   "delete": 1
+  },
+  {
+   "role": "Accounts Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "print": 1,
+   "export": 1,
+   "report": 1,
+   "share": 1,
+   "email": 1,
+   "delete": 1
+  },
+  {
+   "role": "Accounts User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "print": 1,
+   "export": 1,
+   "report": 1,
+   "share": 1,
+   "email": 1
+  }
+ ]
+}

@@ -1,0 +1,62 @@
+{
+ "actions": [],
+ "creation": "2026-12-17 12:00:00.000000",
+ "modified": "2026-12-17 12:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "doctype": "DocType",
+ "name": "Venta Factura Global CFDI",
+ "module": "CFDI",
+ "engine": "InnoDB",
+ "links": [],
+ "states": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "field_order": [
+  "factura",
+  "fecha",
+  "cliente",
+  "total"
+ ],
+ "fields": [
+  {
+   "fieldname": "factura",
+   "fieldtype": "Link",
+   "label": "Factura",
+   "options": "Sales Invoice",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 3
+  },
+  {
+   "fieldname": "fecha",
+   "fieldtype": "Date",
+   "label": "Fecha",
+   "in_list_view": 1,
+   "fetch_from": "factura.posting_date",
+   "columns": 2,
+   "read_only": 1
+  },
+  {
+   "fieldname": "cliente",
+   "fieldtype": "Link",
+   "label": "Cliente",
+   "options": "Customer",
+   "in_list_view": 1,
+   "fetch_from": "factura.customer",
+   "columns": 3,
+   "read_only": 1
+  },
+  {
+   "fieldname": "total",
+   "fieldtype": "Currency",
+   "label": "Total",
+   "in_list_view": 1,
+   "fetch_from": "factura.grand_total",
+   "columns": 2,
+   "read_only": 1
+  }
+ ],
+ "istable": 1,
+ "permissions": []
+}

@@ -1,5 +1,7 @@
 """Timbrado y cancelación de facturas (Sales Invoice) y complementos de pago (Payment Entry).
 
+Las ventas a público en general pueden ir juntas en una Factura Global CFDI (timbrar_global).
+
     Factura enviada -> timbrar_factura -> Comprobante CFDI (XML timbrado) + uuid en la factura
     Cancelar CFDI   -> cancelar_cfdi   -> el PAC cancela ante el SAT -> ya se puede cancelar
                                           la factura en ERPNext
@@ -14,6 +16,7 @@ from cfdi_mx import pac as pacs
 from cfdi_mx.campos import ERROR, SIN_TIMBRAR, TIMBRADO
 from cfdi_mx.comprobante import impresion, pagos20, sello, xml40
 from cfdi_mx.comprobante.datos import comprobante_de_factura
+from cfdi_mx.comprobante.datos_global import comprobante_global
 from cfdi_mx.comprobante.datos_pago import (
     VIGENTES, anticipos, complementos_vigentes, comprobante_de_pago, facturas_ppd)
 
@@ -44,6 +47,8 @@ def timbrar_factura(factura):
     si.check_permission("submit")
     if si.docstatus != 1:
         frappe.throw(_("Solo se timbran facturas enviadas."))
+    if si.factura_global:
+        frappe.throw(_("La factura {0} está en la factura global {1}.").format(si.name, si.factura_global))
     return _timbrar(si, "E" if si.is_return else "I", comprobante_de_factura, xml40.construir)
 
 
@@ -60,6 +65,26 @@ def timbrar_pago(pago):
                           "que proceda el complemento de pago.").format(", ".join(previas)),
                         title=_("Revisa este complemento"), indicator="orange")
     return uuid
+
+
+@frappe.whitelist()
+def timbrar_global(factura_global):
+    doc = frappe.get_doc("Factura Global CFDI", factura_global, for_update=True)
+    doc.check_permission("submit")
+    if doc.docstatus != 1:
+        frappe.throw(_("Solo se timbran facturas globales enviadas."))
+    uuid = _timbrar(doc, "I", comprobante_global, xml40.construir)
+    doc.marcar_facturas(TIMBRADO, uuid)
+    return uuid
+
+
+@frappe.whitelist()
+def cancelar_cfdi_global(factura_global, motivo, uuid_sustitucion=None):
+    doc = frappe.get_doc("Factura Global CFDI", factura_global, for_update=True)
+    doc.check_permission("cancel")
+    estado = _cancelar(doc, motivo, uuid_sustitucion)
+    doc.marcar_facturas(estado, doc.uuid_cfdi)
+    return estado
 
 
 @frappe.whitelist()
@@ -110,6 +135,9 @@ def _timbrar(doc, tipo, armar, construir):
 def cancelar_cfdi(factura, motivo, uuid_sustitucion=None):
     si = frappe.get_doc("Sales Invoice", factura, for_update=True)
     si.check_permission("cancel")
+    if si.factura_global:
+        frappe.throw(_("La factura {0} se timbró en la factura global {1}: cancela el CFDI desde ahí.").format(
+            si.name, si.factura_global))
     if pagos := [p.referencia_name for p in complementos_vigentes(si.name)]:
         frappe.throw(_("La factura tiene complementos de pago vigentes: cancela primero el CFDI de {0}.").format(
             ", ".join(pagos)))

@@ -24,7 +24,8 @@
 </style>
 <div class="cfdi">
 {% if not c %}
-	<div class="aviso">{{ doc.name }} no está timbrado: no hay CFDI que imprimir. Usa CFDI → Timbrar.</div>
+	{% if doc.factura_global %}<div class="aviso">{{ doc.name }} está en la factura global {{ doc.factura_global }}: su CFDI se imprime desde ahí.</div>
+	{% else %}<div class="aviso">{{ doc.name }} no está timbrado: no hay CFDI que imprimir. Usa CFDI → Timbrar.</div>{% endif %}
 {% else %}
 	{% if c.estado == "Cancelado" %}<div class="aviso">CFDI CANCELADO</div>
 	{% elif c.estado == "Cancelación en proceso" %}<div class="aviso">CANCELACIÓN EN PROCESO</div>{% endif %}
@@ -61,6 +62,7 @@
 			<h2>Pago</h2>
 			<div>Método: {{ c.metodo_pago }} {{ c.metodo_pago_nombre }}</div>
 			<div>Forma: {{ c.forma_pago | e }}</div>
+			{% if c.periodo %}<div>Periodo: {{ c.periodo }}</div>{% endif %}
 			<div>Moneda: {{ c.moneda }}{% if c.tipo_cambio %}, tipo de cambio {{ c.tipo_cambio }}{% endif %}</div>
 			{% endif %}
 			{% if c.relacionados %}

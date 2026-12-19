@@ -4,12 +4,13 @@
 """
 
 import datetime
+import os
 import unittest
 from decimal import Decimal
 
 from lxml import etree
 
-from cfdi_mx.comprobante import sello, xml40
+from cfdi_mx.comprobante import impresion, sello, xml40
 from cfdi_mx.comprobante.csd_prueba import NO_CERTIFICADO, generar
 from cfdi_mx.pac.base import ErrorPAC
 from cfdi_mx.pac.simulado import PACSimulado
@@ -36,6 +37,16 @@ def _factura():
              "valor_unitario": 500, "objeto_imp": "01", "traslados": [dict(t) for t in iva]},
         ],
     }
+
+
+def validar(prueba, raiz):
+    """Contra los esquemas del SAT, si CFDI_XSD dice dónde están (ver test_pagos20.py)."""
+    if carpeta := os.environ.get("CFDI_XSD"):
+        # El esquema pide sello y certificado, que aquí no hay
+        copia = etree.fromstring(xml40.a_bytes(raiz))
+        for clave, valor in {"Sello": "U0VMTw==", "NoCertificado": "30001000000500003416", "Certificado": "Q0VS"}.items():
+            copia.set(clave, valor)
+        etree.XMLSchema(etree.parse(f"{carpeta}/todo.xsd")).assertValid(copia)
 
 
 class PruebaXML(unittest.TestCase):
@@ -69,6 +80,21 @@ class PruebaXML(unittest.TestCase):
         self.assertEqual(traslado.get("Base"), "2969.13")
         self.assertEqual(raiz.find("cfdi:Impuestos", ns).get("TotalImpuestosRetenidos"), "6.25")
         self.assertTrue(xml40.a_bytes(raiz).startswith(b"<?xml"))
+
+    def test_factura_global(self):
+        f = _factura()
+        f["informacion_global"] = {"periodicidad": "01", "meses": "12", "anio": 2026}
+        f["receptor"] = {"rfc": "XAXX010101000", "nombre": "PUBLICO EN GENERAL", "domicilio_fiscal": "64000",
+                         "regimen_fiscal": "616", "uso_cfdi": "S01"}
+        f["conceptos"] = [{"clave_prod_serv": "01010101", "no_identificacion": f"V-{n}", "cantidad": 1,
+                           "clave_unidad": "ACT", "descripcion": "Venta", "valor_unitario": n, "objeto_imp": "02",
+                           "traslados": [{"impuesto": xml40.IVA, "tasa_o_cuota": "0.16"}]} for n in (100, 250)]
+        raiz = xml40.construir(f)
+        validar(self, raiz)
+        self.assertEqual(dict(raiz[0].attrib), {"Periodicidad": "01", "Meses": "12", "Año": "2026"})
+        self.assertIn("|01|12|2026|", sello.cadena_original(raiz))
+        c = impresion.leer(PACSimulado(Emisor()).timbrar(xml40.a_bytes(raiz)).xml)
+        self.assertEqual((c["titulo"], c["periodo"], c["total"]), ("Factura global", "Diaria, diciembre 2026", "406.00"))
 
     def test_pac_simulado(self):
         class Emisor:

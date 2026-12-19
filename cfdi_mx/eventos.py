@@ -4,7 +4,7 @@ import frappe
 from frappe import _
 
 from cfdi_mx.campos import PPD, SIN_TIMBRAR
-from cfdi_mx.comprobante.datos import FORMA_POR_DEFINIR, faltantes
+from cfdi_mx.comprobante.datos import FORMA_POR_DEFINIR, USO_PUBLICO_GENERAL, es_publico_general, faltantes
 from cfdi_mx.comprobante.datos_pago import VIGENTES, facturas_ppd
 
 
@@ -16,6 +16,8 @@ def _emisor(company):
 def validar_factura(doc, method=None):
     if not _emisor(doc.company):
         return
+    if doc.customer and es_publico_general(frappe.db.get_value("Customer", doc.customer, "tax_id")):
+        doc.uso_cfdi = USO_PUBLICO_GENERAL
     if not doc.uso_cfdi and doc.customer:
         doc.uso_cfdi = frappe.db.get_value("Customer", doc.customer, "uso_cfdi")
     if doc.metodo_pago_sat == PPD:
@@ -33,12 +35,17 @@ def al_enviar_factura(doc, method=None):
         for pago in set(frappe.get_all("Payment Entry Reference", filters={
                 "reference_doctype": doc.doctype, "reference_name": doc.name, "docstatus": 1}, pluck="parent")):
             marcar_pago(frappe.get_doc("Payment Entry", pago))
-    if emisor and emisor.timbrar_al_enviar:
+    # Público en general: alguien decide si va sola o en la factura global
+    if emisor and emisor.timbrar_al_enviar and not es_publico_general(
+            frappe.db.get_value("Customer", doc.customer, "tax_id")):
         frappe.enqueue("cfdi_mx.timbrado.timbrar_en_segundo_plano", factura=doc.name,
                        queue="short", enqueue_after_commit=True)
 
 
 def antes_de_cancelar_factura(doc, method=None):
+    if doc.get("factura_global"):
+        frappe.throw(_("La factura está en la factura global {0}: cancélala primero, o quítala de ahí.").format(
+            doc.factura_global))
     if doc.get("estado_cfdi") in VIGENTES:
         frappe.throw(_("La factura tiene un CFDI vigente ({0}). Cancélalo primero ante el SAT con el "
                        "botón CFDI > Cancelar CFDI.").format(doc.uuid_cfdi))

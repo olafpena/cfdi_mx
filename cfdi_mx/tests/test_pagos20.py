@@ -6,7 +6,6 @@ Con CFDI_XSD=/carpeta (cfdv40.xsd y Pagos20.xsd del SAT con sus schemaLocation l
 por un todo.xsd) también valida el XML contra los esquemas.
 """
 
-import os
 import unittest
 from decimal import Decimal
 
@@ -15,7 +14,7 @@ from lxml import etree
 from cfdi_mx.comprobante import pagos20, sello, xml40
 from cfdi_mx.comprobante.csd_prueba import generar
 from cfdi_mx.pac.simulado import PACSimulado
-from cfdi_mx.tests.test_comprobante import _factura
+from cfdi_mx.tests.test_comprobante import _factura, validar
 
 NS = {"cfdi": xml40.NS_CFDI, "p": pagos20.NS_PAGO}
 
@@ -49,12 +48,7 @@ def _pago(*documentos):
 
 class PruebaPagos(unittest.TestCase):
     def validar(self, raiz):
-        if carpeta := os.environ.get("CFDI_XSD"):
-            # El esquema pide sello y certificado, que aquí no hay
-            copia = etree.fromstring(etree.tostring(raiz))
-            for clave, valor in {"Sello": "U0VMTw==", "NoCertificado": "30001000000500003416", "Certificado": "Q0VS"}.items():
-                copia.set(clave, valor)
-            etree.XMLSchema(etree.parse(f"{carpeta}/todo.xsd")).assertValid(copia)
+        validar(self, raiz)
 
     def test_pago_total(self):
         raiz = pagos20.construir(_pago((_timbrada(_sencilla()), 1, 1160, 1160)))

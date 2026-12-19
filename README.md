@@ -5,7 +5,7 @@ Es independiente de la app `taller`: solo depende de `erpnext`.
 
 > **Estado: en desarrollo.** Ya hay timbrado y cancelación de facturas de ingreso, notas de
 > crédito y complementos de pago con un PAC **simulado** (sin validez fiscal). Falta un PAC
-> real y la factura global (ver *Pendiente*).
+> real (ver *Pendiente*).
 
 ## Instalación
 
@@ -63,6 +63,21 @@ sustituye). Mientras el CFDI esté vigente, ERPNext no deja cancelar la factura.
 Las devoluciones (Sales Invoice con *Is Return*) se timbran como egreso (E), relacionadas (01)
 con la factura original.
 
+### Público en general
+
+Cliente con RFC `XAXX010101000`: régimen (616), uso (S01) y código postal (el de expedición) los fija
+el SAT y se ponen solos. Su venta se timbra de una de dos formas:
+
+- **Sola**: CFDI → Timbrar en la factura. Sale con el nombre del cliente, que no puede ser
+  "PUBLICO EN GENERAL".
+- **En una Factura Global CFDI** (diaria, semanal, quincenal o mensual): *Traer facturas del periodo*
+  junta las que siguen sin timbrar; quita las que no vayan, envía y **CFDI → Timbrar**. Cada factura
+  va como un concepto "Venta" con su folio, y recibe el estado y UUID de la global.
+
+Solo entran facturas PUE, en pesos y sin devoluciones. *Timbrar al enviar* no aplica a estas ventas,
+porque hay que decidir cómo se timbran. Para sacar una factura de una global timbrada, cancela el CFDI
+de la global y después la global: todas sus facturas quedan sin timbrar.
+
 ### Complemento de pago
 
 Cada cobro (Payment Entry) enviado que paga facturas **PPD** queda *Sin timbrar* y se timbra con
@@ -94,6 +109,7 @@ para imprimir o mandar por correo desde ERPNext. Se edita en `templates/cfdi_imp
 | `comprobante/xml40.py` | Diccionario → XML CFDI 4.0; impuestos por concepto y totales (sin Frappe) |
 | `comprobante/sello.py` | CSD: número de certificado, cadena original (XSLT del SAT) y sello (sin Frappe) |
 | `comprobante/datos.py` | Sales Invoice → diccionario; qué le falta para timbrar |
+| `comprobante/datos_global.py` | Factura Global CFDI → diccionario |
 | `comprobante/pagos20.py` | Diccionario → XML del complemento de pagos 2.0 (sin Frappe) |
 | `comprobante/datos_pago.py` | Payment Entry → diccionario; parcialidad, saldos y qué le falta |
 | `comprobante/impresion.py` | XML timbrado → datos, QR y PDF de la representación impresa |
@@ -125,6 +141,6 @@ El flujo completo sobre un sitio (cobros, parcialidades, cancelaciones) lo prueb
 
 - **PAC real**: una subclase de `cfdi_mx.pac.base.PAC` y su opción en el campo `pac` del Emisor.
 - Complementos de pago en otras monedas, y CFDI de anticipo.
-- **Público en general y factura global** (XAXX010101000, InformacionGlobal).
+- Notas de crédito de ventas incluidas en una factura global.
 - Impuestos por artículo (Item Tax Template) y tasas distintas de IVA por renglón.
 - Consulta periódica del estado de las cancelaciones *en proceso*.

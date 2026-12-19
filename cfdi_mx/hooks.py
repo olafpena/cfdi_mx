@@ -14,6 +14,7 @@ after_install = "cfdi_mx.instalacion.instalar"
 doctype_js = {
     "Sales Invoice": ["public/js/cfdi.js", "public/js/sales_invoice.js"],
     "Payment Entry": ["public/js/cfdi.js", "public/js/payment_entry.js"],
+    "Factura Global CFDI": "public/js/cfdi.js",
 }
 
 # Print Format del CFDI (templates/cfdi_impreso.html)

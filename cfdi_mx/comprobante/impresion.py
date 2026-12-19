@@ -19,7 +19,10 @@ from cfdi_mx.comprobante.xml40 import IEPS, ISR, IVA, NS_CFDI, d
 
 NS = {"cfdi": NS_CFDI, "pago": NS_PAGO, "tfd": "http://www.sat.gob.mx/TimbreFiscalDigital"}
 URL_SAT = "https://verificacfdi.facturaelectronica.sat.gob.mx/default.aspx"
-CON_CFDI = ("Sales Invoice", "Payment Entry")
+CON_CFDI = ("Sales Invoice", "Payment Entry", "Factura Global CFDI")
+PERIODICIDADES = {"01": "Diaria", "02": "Semanal", "03": "Quincenal", "04": "Mensual", "05": "Bimestral"}
+MESES = ("enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre "
+         "enero-febrero marzo-abril mayo-junio julio-agosto septiembre-octubre noviembre-diciembre").split()
 RFC_PAC_SIMULADO = "AAA010101AAA"
 
 TIPOS = {"I": "Factura", "E": "Nota de crédito", "P": "Complemento de pago"}
@@ -89,10 +92,14 @@ def leer(xml: bytes | str) -> dict:
         raise ValueError("El XML no trae TimbreFiscalDigital.")
     emisor, receptor = raiz.find("cfdi:Emisor", NS), raiz.find("cfdi:Receptor", NS)
     relacionados = raiz.find("cfdi:CfdiRelacionados", NS)
+    g = raiz.find("cfdi:InformacionGlobal", NS)
     tipo = raiz.get("TipoDeComprobante")
     sello = t.get("SelloCFD") or ""
     datos = {
-        "tipo": tipo, "titulo": TIPOS.get(tipo, tipo), "serie": raiz.get("Serie"), "folio": raiz.get("Folio"),
+        "tipo": tipo, "titulo": "Factura global" if g is not None else TIPOS.get(tipo, tipo),
+        "periodo": None if g is None else f"{PERIODICIDADES.get(g.get('Periodicidad'), '')}, "
+                                          f"{MESES[int(g.get('Meses')) - 1]} {g.get('Año')}",
+        "serie": raiz.get("Serie"), "folio": raiz.get("Folio"),
         "fecha": raiz.get("Fecha").replace("T", " "), "lugar_expedicion": raiz.get("LugarExpedicion"),
         "forma_pago": raiz.get("FormaPago"), "metodo_pago": raiz.get("MetodoPago"),
         "metodo_pago_nombre": METODOS.get(raiz.get("MetodoPago"), ""),
@@ -206,6 +213,8 @@ def descargar_pdf(doctype, name):
         frappe.throw(_("{0} no tiene CFDI.").format(doctype))
     doc = frappe.get_doc(doctype, name)
     doc.check_permission("print")
+    if doc.get("factura_global"):
+        frappe.throw(_("{0} está en la factura global {1}: su CFDI se imprime desde ahí.").format(name, doc.factura_global))
     if not doc.uuid_cfdi:
         frappe.throw(_("{0} no está timbrado: no hay CFDI que imprimir.").format(name))
     frappe.local.response.update({"filename": f"{name} {doc.uuid_cfdi}.pdf", "filecontent": pdf(doc), "type": "pdf"})

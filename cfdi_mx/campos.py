@@ -90,6 +90,9 @@ CAMPOS_PERSONALIZADOS = {
         {"fieldname": "comprobante_cfdi", "label": "Comprobante CFDI", "fieldtype": "Link",
          "options": "Comprobante CFDI", "insert_after": "uuid_cfdi", "read_only": 1,
          "allow_on_submit": 1, "no_copy": 1},
+        {"fieldname": "factura_global", "label": "Factura global", "fieldtype": "Link",
+         "options": "Factura Global CFDI", "insert_after": "comprobante_cfdi", "read_only": 1,
+         "allow_on_submit": 1, "no_copy": 1, "depends_on": "eval:doc.factura_global"},
     ],
 }
 
