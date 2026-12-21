@@ -82,6 +82,12 @@ def timbrar_global(factura_global):
 def cancelar_cfdi_global(factura_global, motivo, uuid_sustitucion=None):
     doc = frappe.get_doc("Factura Global CFDI", factura_global, for_update=True)
     doc.check_permission("cancel")
+    # El SAT no cancela un CFDI con notas de crédito vigentes relacionadas
+    if notas := frappe.get_all("Sales Invoice", pluck="name", filters={
+            "is_return": 1, "docstatus": 1, "estado_cfdi": ["in", VIGENTES],
+            "return_against": ["in", [f.factura for f in doc.facturas] or [""]]}):
+        frappe.throw(_("La factura global tiene notas de crédito timbradas ({0}). Cancela primero su CFDI.").format(
+            ", ".join(notas)))
     estado = _cancelar(doc, motivo, uuid_sustitucion)
     doc.marcar_facturas(estado, doc.uuid_cfdi)
     return estado

@@ -24,6 +24,8 @@ TOLERANCIA_TOTAL = 0.01
 NOMBRE_PUBLICO_GENERAL = "PUBLICO EN GENERAL"
 REGIMEN_PUBLICO_GENERAL = "616"
 USO_PUBLICO_GENERAL = "S01"
+# Nota de crédito de una venta que se timbró en una factura global (guía de llenado del CFDI global, apéndice 2)
+USO_DEVOLUCION = "G02"
 
 
 def es_publico_general(rfc) -> bool:
@@ -45,6 +47,12 @@ def datos_fiscales_faltantes(cliente, nombre) -> list[str]:
         if not cliente.get(campo)]
 
 
+def global_de_devolucion(si):
+    """La Factura Global CFDI de la venta que devuelve `si`, si es una nota de crédito de una venta en una global."""
+    if si.get("is_return") and si.get("return_against"):
+        return frappe.db.get_value("Sales Invoice", si.return_against, "factura_global")
+
+
 def receptor(cliente, emisor, uso_cfdi=None) -> dict:
     general = es_publico_general(cliente.tax_id)
     return {
@@ -62,6 +70,14 @@ def faltantes(si) -> list[str]:
     cliente = frappe.db.get_value("Customer", si.customer,
                                   ["tax_id", "regimen_fiscal", "codigo_postal_fiscal"], as_dict=True)
     errores += datos_fiscales_faltantes(cliente, si.customer)
+    if global_de_devolucion(si):
+        # Va como un solo concepto de devolución (datos_global.nota_de_global): no usa las claves de los artículos
+        if si.metodo_pago_sat == PPD:
+            errores.append(_("Método de pago PUE: la nota de crédito de una venta en factura global se paga en una "
+                             "exhibición"))
+        elif not si.forma_pago_sat:
+            errores.append(_("Forma de pago de la factura (cómo se devolvió el dinero)"))
+        return errores
     if not si.uso_cfdi and not es_publico_general(cliente.tax_id):
         errores.append(_("Uso CFDI de la factura"))
     if si.metodo_pago_sat != PPD and not si.forma_pago_sat:
@@ -95,6 +111,10 @@ def impuestos_de_factura(si, emisor):
 
 
 def comprobante_de_factura(si, emisor) -> dict:
+    if factura_global := global_de_devolucion(si):
+        from cfdi_mx.comprobante.datos_global import nota_de_global
+
+        return nota_de_global(si, emisor, factura_global)
     if errores := faltantes(si):
         frappe.throw(_("Falta para timbrar:") + "<ul><li>" + "</li><li>".join(errores) + "</li></ul>",
                      title=_("Datos fiscales incompletos"))
@@ -147,10 +167,7 @@ def comprobante_de_factura(si, emisor) -> dict:
         # Nota de crédito: valores positivos, relacionada (01) con la factura original
         for c in conceptos:
             c["cantidad"], c["importe"] = abs(c["cantidad"]), abs(c["importe"])
-        uuid, en_global = frappe.db.get_value("Sales Invoice", si.return_against, ["uuid_cfdi", "factura_global"])
-        if en_global:
-            frappe.throw(_("La factura {0} está en la factura global {1}: por ahora no se timbran notas de crédito de "
-                           "facturas globales.").format(si.return_against, en_global))
+        uuid = frappe.db.get_value("Sales Invoice", si.return_against, "uuid_cfdi")
         if not uuid:
             frappe.throw(_("La factura {0} que se devuelve no está timbrada.").format(si.return_against))
         datos["relacionados"] = {"tipo_relacion": "01", "uuids": [uuid]}

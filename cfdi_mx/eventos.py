@@ -4,7 +4,8 @@ import frappe
 from frappe import _
 
 from cfdi_mx.campos import PPD, SIN_TIMBRAR
-from cfdi_mx.comprobante.datos import FORMA_POR_DEFINIR, USO_PUBLICO_GENERAL, es_publico_general, faltantes
+from cfdi_mx.comprobante.datos import (
+    FORMA_POR_DEFINIR, USO_DEVOLUCION, USO_PUBLICO_GENERAL, es_publico_general, faltantes, global_de_devolucion)
 from cfdi_mx.comprobante.datos_pago import VIGENTES, facturas_ppd
 
 
@@ -16,7 +17,9 @@ def _emisor(company):
 def validar_factura(doc, method=None):
     if not _emisor(doc.company):
         return
-    if doc.customer and es_publico_general(frappe.db.get_value("Customer", doc.customer, "tax_id")):
+    if global_de_devolucion(doc):
+        doc.uso_cfdi = USO_DEVOLUCION
+    elif doc.customer and es_publico_general(frappe.db.get_value("Customer", doc.customer, "tax_id")):
         doc.uso_cfdi = USO_PUBLICO_GENERAL
     if not doc.uso_cfdi and doc.customer:
         doc.uso_cfdi = frappe.db.get_value("Customer", doc.customer, "uso_cfdi")

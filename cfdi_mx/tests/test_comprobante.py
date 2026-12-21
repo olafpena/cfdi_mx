@@ -96,6 +96,26 @@ class PruebaXML(unittest.TestCase):
         c = impresion.leer(PACSimulado(Emisor()).timbrar(xml40.a_bytes(raiz)).xml)
         self.assertEqual((c["titulo"], c["periodo"], c["total"]), ("Factura global", "Diaria, diciembre 2026", "406.00"))
 
+    def test_nota_de_credito_de_global(self):
+        # Como el ejemplo del apéndice 2 de la guía de llenado del CFDI global
+        f = _factura()
+        f.update({"tipo_comprobante": "E", "relacionados": {"tipo_relacion": "01", "uuids": ["AAACA0C2-3EA4-4506-ABE3-F05771737E69"]}})
+        f["receptor"] = {"rfc": "XAXX010101000", "nombre": "PUBLICO EN GENERAL", "domicilio_fiscal": "64000",
+                         "regimen_fiscal": "616", "uso_cfdi": "G02"}
+        f["conceptos"] = [{"clave_prod_serv": "84111506", "no_identificacion": "ACC-SINV-2026-00001", "cantidad": 1,
+                           "clave_unidad": "ACT", "descripcion": "Devolución, descuento o bonificación",
+                           "valor_unitario": "179.99", "objeto_imp": "02",
+                           "traslados": [{"impuesto": xml40.IVA, "tasa_o_cuota": "0.16"}]}]
+        raiz = xml40.construir(f)
+        validar(self, raiz)
+        ns = {"cfdi": xml40.NS_CFDI}
+        self.assertIsNone(raiz.find("cfdi:InformacionGlobal", ns))
+        self.assertEqual(raiz.find("cfdi:CfdiRelacionados", ns).get("TipoRelacion"), "01")
+        self.assertEqual(raiz.get("Total"), "208.79")
+        c = impresion.leer(PACSimulado(Emisor()).timbrar(xml40.a_bytes(raiz)).xml)
+        self.assertIsNone(c["periodo"])
+        self.assertEqual(c["titulo"], "Nota de crédito")
+
     def test_pac_simulado(self):
         class Emisor:
             ambiente = "Pruebas"

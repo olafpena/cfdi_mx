@@ -78,6 +78,12 @@ Solo entran facturas PUE, en pesos y sin devoluciones. *Timbrar al enviar* no ap
 porque hay que decidir cómo se timbran. Para sacar una factura de una global timbrada, cancela el CFDI
 de la global y después la global: todas sus facturas quedan sin timbrar.
 
+**Devolución de una venta que ya va en una global timbrada**: la nota de crédito (*Create → Return / Credit Note* en la
+factura, PUE, con la forma en que se devolvió el dinero) se timbra como cualquier otra, y sale como pide
+el apéndice 2 de la guía de llenado del CFDI global: egreso a PUBLICO EN GENERAL con uso G02,
+relacionado (01) con el UUID de la global, sin InformacionGlobal, y un concepto 84111506 con el folio de
+la venta. Mientras tenga notas de crédito vigentes, el CFDI de la global no se puede cancelar.
+
 ### Complemento de pago
 
 Cada cobro (Payment Entry) enviado que paga facturas **PPD** queda *Sin timbrar* y se timbra con
@@ -141,6 +147,5 @@ El flujo completo sobre un sitio (cobros, parcialidades, cancelaciones) lo prueb
 
 - **PAC real**: una subclase de `cfdi_mx.pac.base.PAC` y su opción en el campo `pac` del Emisor.
 - Complementos de pago en otras monedas, y CFDI de anticipo.
-- Notas de crédito de ventas incluidas en una factura global.
 - Impuestos por artículo (Item Tax Template) y tasas distintas de IVA por renglón.
 - Consulta periódica del estado de las cancelaciones *en proceso*.
