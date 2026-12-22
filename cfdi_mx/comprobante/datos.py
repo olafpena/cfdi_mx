@@ -24,7 +24,8 @@ TOLERANCIA_TOTAL = 0.01
 NOMBRE_PUBLICO_GENERAL = "PUBLICO EN GENERAL"
 REGIMEN_PUBLICO_GENERAL = "616"
 USO_PUBLICO_GENERAL = "S01"
-# Nota de crédito de una venta que se timbró en una factura global (guía de llenado del CFDI global, apéndice 2)
+# Notas de crédito con el RFC genérico, sueltas o de una venta en una factura global (como en el
+# apéndice 2 de la guía de llenado del CFDI global)
 USO_DEVOLUCION = "G02"
 
 
@@ -53,14 +54,18 @@ def global_de_devolucion(si):
         return frappe.db.get_value("Sales Invoice", si.return_against, "factura_global")
 
 
-def receptor(cliente, emisor, uso_cfdi=None) -> dict:
+def uso_publico_general(devolucion) -> str:
+    return USO_DEVOLUCION if devolucion else USO_PUBLICO_GENERAL
+
+
+def receptor(cliente, emisor, uso_cfdi=None, devolucion=False) -> dict:
     general = es_publico_general(cliente.tax_id)
     return {
         "rfc": cliente.tax_id.strip().upper(),
         "nombre": (cliente.nombre_fiscal or cliente.customer_name).strip().upper(),
         "domicilio_fiscal": emisor.lugar_expedicion if general else cliente.codigo_postal_fiscal,
         "regimen_fiscal": REGIMEN_PUBLICO_GENERAL if general else cliente.regimen_fiscal,
-        "uso_cfdi": USO_PUBLICO_GENERAL if general else uso_cfdi,
+        "uso_cfdi": uso_publico_general(devolucion) if general else uso_cfdi,
     }
 
 
@@ -159,7 +164,7 @@ def comprobante_de_factura(si, emisor) -> dict:
         "exportacion": si.exportacion or "01",
         "lugar_expedicion": emisor.lugar_expedicion,
         "emisor": {"rfc": emisor.rfc, "nombre": emisor.nombre_fiscal, "regimen_fiscal": emisor.regimen_fiscal},
-        "receptor": receptor(cliente, emisor, si.uso_cfdi),
+        "receptor": receptor(cliente, emisor, si.uso_cfdi, devolucion=si.is_return),
         "conceptos": conceptos,
     }
 

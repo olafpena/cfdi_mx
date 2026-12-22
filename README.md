@@ -65,7 +65,7 @@ con la factura original.
 
 ### Público en general
 
-Cliente con RFC `XAXX010101000`: régimen (616), uso (S01) y código postal (el de expedición) los fija
+Cliente con RFC `XAXX010101000`: régimen (616), uso (S01; G02 en notas de crédito) y código postal (el de expedición) los fija
 el SAT y se ponen solos. Su venta se timbra de una de dos formas:
 
 - **Sola**: CFDI → Timbrar en la factura. Sale con el nombre del cliente, que no puede ser
