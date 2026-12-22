@@ -115,7 +115,7 @@ para imprimir o mandar por correo desde ERPNext. Se edita en `templates/cfdi_imp
 | `comprobante/xml40.py` | Diccionario → XML CFDI 4.0; impuestos por concepto y totales (sin Frappe) |
 | `comprobante/sello.py` | CSD: número de certificado, cadena original (XSLT del SAT) y sello (sin Frappe) |
 | `comprobante/datos.py` | Sales Invoice → diccionario; qué le falta para timbrar |
-| `comprobante/datos_global.py` | Factura Global CFDI → diccionario |
+| `comprobante/datos_global.py` | Factura Global CFDI y notas de crédito de sus ventas → diccionario |
 | `comprobante/pagos20.py` | Diccionario → XML del complemento de pagos 2.0 (sin Frappe) |
 | `comprobante/datos_pago.py` | Payment Entry → diccionario; parcialidad, saldos y qué le falta |
 | `comprobante/impresion.py` | XML timbrado → datos, QR y PDF de la representación impresa |
@@ -124,6 +124,7 @@ para imprimir o mandar por correo desde ERPNext. Se edita en `templates/cfdi_imp
 | `timbrado.py` | Timbrar y cancelar (métodos de los botones) |
 | `eventos.py` | doc_events: valida al enviar, timbra al enviar, bloquea la cancelación |
 | `catalogos/` | Semilla e importación de catálogos del SAT |
+| `workspace_sidebar/cfdi.json` | Barra lateral del módulo CFDI (se sincroniza en `migrate`) |
 
 ## Pruebas
 
